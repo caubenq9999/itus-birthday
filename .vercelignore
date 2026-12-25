@@ -11,3 +11,4 @@ email-preview.html
 generated/
 README.md
 .impeccable/
+.env*

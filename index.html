@@ -320,6 +320,41 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
 @keyframes fade{from{opacity:0}}
 @keyframes open{from{opacity:0;transform:translateY(50px) scale(.92) rotate(-2deg)}}
 
+.wall-photo{cursor:pointer;outline:none}
+.wall-photo .wall-card{transform-box:fill-box;transform-origin:50% 50%;transition:transform .22s cubic-bezier(.2,.9,.3,1.15),filter .22s}
+.wall-photo:hover .wall-card,.wall-photo:focus-visible .wall-card{transform:translateY(-5px) scale(1.07);filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+.wall-photo:focus-visible .wall-polaroid{stroke:#fff;stroke-width:4}
+#frame.desk-photo{cursor:pointer;outline:none}
+#frame.desk-photo #frame-in{transform-box:fill-box;transform-origin:50% 100%;transition:transform .22s cubic-bezier(.2,.9,.3,1.15),filter .22s}
+#frame.desk-photo:not(.cheer):hover #frame-in,#frame.desk-photo:not(.cheer):focus-visible #frame-in{transform:translateY(-6px) scale(1.03);filter:drop-shadow(0 10px 16px rgba(0,0,0,.4))}
+#frame.desk-photo:focus-visible rect:first-of-type{stroke:#fff;stroke-width:5}
+
+#photo-veil{position:fixed;inset:0;z-index:25;display:grid;place-items:center;padding:20px 14px;background:rgba(20,4,14,.84);backdrop-filter:blur(6px);animation:fade .22s ease-out}
+#photo-veil[hidden]{display:none}
+#photo-box{--tape:#ffc94a;position:relative;display:flex;flex-direction:column;align-items:center;max-width:min(94vw,680px);max-height:90vh;padding:14px 14px 18px;background:#fff8ee;color:var(--paper-ink);border-radius:6px;box-shadow:0 24px 64px rgba(0,0,0,.62),0 2px 0 rgba(255,255,255,.5) inset;animation:photoOpen .28s cubic-bezier(.2,.9,.3,1.1)}
+#photo-tape{position:absolute;top:-11px;left:50%;width:92px;height:22px;transform:translateX(-50%) rotate(-2deg);background:var(--tape);opacity:.9;border-radius:2px;box-shadow:0 2px 6px rgba(0,0,0,.22);pointer-events:none}
+#photo-close{position:absolute;top:-14px;right:-14px;z-index:3;width:42px;height:42px;padding:0;border:2px solid #fff8ee;border-radius:50%;background:var(--heart);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.38);transition:transform .14s ease}
+#photo-close:hover{transform:scale(1.08)}
+#photo-close:active{transform:scale(.94)}
+#photo-close svg{width:20px;height:20px;display:block;pointer-events:none}
+#photo-stage{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%}
+#photo-frame{display:flex;align-items:center;justify-content:center;background:#260a18;border-radius:3px;overflow:hidden;border:1px solid #e6d5bd}
+#photo-img{display:block;width:min(82vw,580px);max-width:100%;max-height:68vh;height:auto;object-fit:contain}
+#photo-box.is-desk{padding:16px 16px 18px;border:8px solid #b8762a;box-shadow:0 24px 64px rgba(0,0,0,.65),inset 0 0 0 2px #ffd98a}
+#photo-box.is-desk #photo-frame{width:min(76vw,340px);aspect-ratio:156/204;background:linear-gradient(180deg,#bfe3f4 0 80%,#ffd9df 80% 100%);align-items:flex-end;border:2px solid #e6d5bd}
+#photo-box.is-desk #photo-img{width:95%;height:96%;max-height:none;object-fit:contain;object-position:center bottom;image-rendering:pixelated;image-rendering:crisp-edges}
+.photo-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:42px;height:42px;padding:0;border:2px solid rgba(255,248,238,.9);border-radius:50%;background:rgba(44,7,28,.76);color:#fff8ee;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);transition:transform .14s ease,background .14s ease}
+.photo-nav:hover{background:rgba(44,7,28,.95);transform:translateY(-50%) scale(1.07)}
+.photo-nav:active{transform:translateY(-50%) scale(.94)}
+.photo-nav[hidden]{display:none!important}
+#photo-prev{left:10px}
+#photo-next{right:10px}
+.photo-nav svg{width:22px;height:22px;display:block;pointer-events:none}
+#photo-cap{margin:12px 0 0;font:700 22px/1.25 "Patrick Hand","Segoe Print",cursive;color:var(--paper-ink);text-align:center}
+#photo-cap:empty{display:none}
+@keyframes photoOpen{from{opacity:0;transform:scale(.88) translateY(14px) rotate(-1.2deg)}}
+@media(max-width:520px){#photo-box{padding:10px 10px 14px}#photo-close{top:-10px;right:-10px;width:38px;height:38px}.photo-nav{width:36px;height:36px}#photo-prev{left:6px}#photo-next{right:6px}}
+
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 </style>
 </head>
@@ -351,18 +386,18 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
 </defs>
 <rect x="-3000" y="-3000" width="6000" height="3585" fill="#74264a"/><rect x="-3000" y="-3000" width="6000" height="3585" fill="url(#wp)"/>
 <g id="wall"></g>
-<rect id="lamp" x="-3000" y="-3000" width="6000" height="6000" fill="#ffdfae" opacity="0" fill-opacity=".17"/>
-<rect id="toi" x="-3000" y="-3000" width="6000" height="6000" fill="#1f0615" fill-opacity=".88" opacity="1"/>
+<rect id="lamp" x="-3000" y="-3000" width="6000" height="6000" fill="#ffdfae" opacity="0" fill-opacity=".17" pointer-events="none"/>
+<rect id="toi" x="-3000" y="-3000" width="6000" height="6000" fill="#1f0615" fill-opacity=".88" opacity="1" pointer-events="none"/>
 <g id="ban" transform="translate(0 -46)">
 <rect x="-3000" y="450" width="6000" height="12" fill="#4a1330" opacity=".6"/>
 <rect x="-3000" y="462" width="6000" height="3000" fill="#c98050"/><path d="M-1718 462H-1634L-18792 3000H-19606ZM-1550 462H-1466L-17163 3000H-17977ZM-1382 462H-1298L-15535 3000H-16349ZM-1214 462H-1130L-13907 3000H-14721ZM-1046 462H-962L-12279 3000H-13093ZM-878 462H-794L-10650 3000H-11465ZM-710 462H-626L-9022 3000H-9836ZM-542 462H-458L-7394 3000H-8208ZM-374 462H-290L-5766 3000H-6580ZM-206 462H-122L-4138 3000H-4952ZM-38 462H46L-2509 3000H-3323ZM130 462H214L-881 3000H-1695ZM298 462H382L747 3000H-67ZM466 462H550L2375 3000H1561ZM634 462H718L4003 3000H3189ZM802 462H886L5632 3000H4818ZM970 462H1054L7260 3000H6446ZM1138 462H1222L8888 3000H8074ZM1306 462H1390L10516 3000H9702ZM1474 462H1558L12145 3000H11330ZM1642 462H1726L13773 3000H12959ZM1810 462H1894L15401 3000H14587ZM1978 462H2062L17029 3000H16215ZM2146 462H2230L18657 3000H17843ZM2314 462H2398L20286 3000H19472Z" fill="#c07444"/><path d="M-1718 462L-19606 3000M-1634 462L-18792 3000M-1550 462L-17977 3000M-1466 462L-17163 3000M-1382 462L-16349 3000M-1298 462L-15535 3000M-1214 462L-14721 3000M-1130 462L-13907 3000M-1046 462L-13093 3000M-962 462L-12279 3000M-878 462L-11465 3000M-794 462L-10650 3000M-710 462L-9836 3000M-626 462L-9022 3000M-542 462L-8208 3000M-458 462L-7394 3000M-374 462L-6580 3000M-290 462L-5766 3000M-206 462L-4952 3000M-122 462L-4138 3000M-38 462L-3323 3000M46 462L-2509 3000M130 462L-1695 3000M214 462L-881 3000M298 462L-67 3000M382 462L747 3000M466 462L1561 3000M550 462L2375 3000M634 462L3189 3000M718 462L4003 3000M802 462L4818 3000M886 462L5632 3000M970 462L6446 3000M1054 462L7260 3000M1138 462L8074 3000M1222 462L8888 3000M1306 462L9702 3000M1390 462L10516 3000M1474 462L11330 3000M1558 462L12145 3000M1642 462L12959 3000M1726 462L13773 3000M1810 462L14587 3000M1894 462L15401 3000M1978 462L16215 3000M2062 462L17029 3000M2146 462L17843 3000M2230 462L18657 3000M2314 462L19472 3000" stroke="#a05c32" stroke-width="2.5" fill="none"/>
 <rect x="-3000" y="462" width="6000" height="5" fill="#eeb07c"/>
 <rect x="-3000" y="462" width="6000" height="3000" fill="url(#td)"/>
 <g id="things">
-<circle id="glow" cx="440" cy="400" r="380" fill="url(#gl)"/>
+<circle id="glow" cx="440" cy="400" r="380" fill="url(#gl)" pointer-events="none"/>
 <g id="gift" transform="translate(-50 0)"><ellipse cx="826" cy="626" rx="92" ry="15" fill="#7a3c1e"/><path d="M744 506H872V624H744Z" fill="url(#gBox)"/><path d="M796 506H820V624H796Z" fill="url(#gRib)"/><path d="M744 512H872V534H744Z" fill="url(#gSh)"/><path d="M734 482H882V512H734Z" fill="url(#gBox)"/><path d="M734 482H882V487H734Z" fill="#fff" opacity=".4"/><path d="M796 482H820V512H796Z" fill="url(#gRib)"/><path d="M752 542V612" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".35"/><path d="M808 482C758 484 754 438 780 442 798 446 806 468 808 482 810 468 818 446 836 442 862 438 858 484 808 482Z" fill="url(#gRib)"/><path d="M806 480C792 476 776 466 776 454M810 480C824 476 840 466 840 454" fill="none" stroke="#b8741a" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><ellipse cx="808" cy="481" rx="8" ry="6" fill="#e09a1c"/></g>
 <path d="M24 560l12 5-4 8-12-5ZM648 548l11-4 3 8-11 4ZM56 628l9-7 6 7-9 7ZM612 640l12 3-2 8-12-3ZM-30 600l11-5 4 8-11 5Z" fill="#ffc94a"/><path d="M52 536l10 5-4 7-10-5ZM628 596l11-5 4 8-11 5ZM16 612l12 2-2 9-12-2ZM664 634l9-7 6 7-9 7Z" fill="#ff5d7e"/>
-<g id="frame" hidden transform="translate(12 324) rotate(-2 104 286)"><g id="frame-in">
+<g id="frame" class="desk-photo" role="button" tabindex="0" aria-label="Xem rõ ảnh để bàn" hidden transform="translate(12 324) rotate(-2 104 286)"><g id="frame-in">
 <ellipse cx="112" cy="288" rx="122" ry="12" fill="#7a3c1e"/>
 <rect width="208" height="286" rx="7" fill="#b8762a"/><path d="M7 0H201L189 14H19Z" fill="#ffd98a"/><path d="M0 7 14 19V267L0 279Z" fill="#f2bd62"/><path d="M208 7 194 19V267L208 279Z" fill="#96591c"/>
 <rect x="14" y="14" width="180" height="258" fill="#fff8ee"/><rect x="26" y="26" width="156" height="204" fill="#bfe3f4"/><path d="M26 196H182V230H26Z" fill="#ffd9df"/>
@@ -458,6 +493,26 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
     </div>
   </div>
 </div>
+<div id="photo-veil" hidden>
+  <div id="photo-box" role="dialog" aria-modal="true" aria-labelledby="photo-cap">
+    <span id="photo-tape" aria-hidden="true"></span>
+    <button id="photo-close" type="button" aria-label="Đóng ảnh" title="Đóng ảnh">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div id="photo-stage">
+      <button id="photo-prev" class="photo-nav" type="button" aria-label="Ảnh trước" title="Ảnh trước">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <div id="photo-frame">
+        <img id="photo-img" alt="">
+      </div>
+      <button id="photo-next" class="photo-nav" type="button" aria-label="Ảnh tiếp theo" title="Ảnh tiếp theo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+    <p id="photo-cap"></p>
+  </div>
+</div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <script src="members-data.js"></script>
@@ -516,14 +571,19 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
     return a;
   };
   let wallKey = '';
+  let wallItems = [];
   // Mỗi dòng của "wall" là một cảnh; mỗi cảnh chỉ góp một ảnh để tường không có hai tấm gần giống nhau.
   function renderWall(scenes) {
     const key = cfg.id + JSON.stringify(scenes);
     if (key === wallKey) return; // applyConfig chạy hai lần, đừng bốc lại ảnh
     wallKey = key;
     const picks = shuffle(scenes.filter(s => s.length).map(s => s[Math.floor(Math.random() * s.length)]));
+    wallItems = SPOTS.slice(0, picks.length).map((_, i) => ({
+      src: `assets/${encodeURIComponent(cfg.id)}/wall/${encodeURIComponent(picks[i])}`,
+      tape: colors[i % 4]
+    }));
     $('wall').innerHTML = SPOTS.slice(0, picks.length).map(([x, y, deg], i) =>
-      `<g transform="translate(${x} ${y}) rotate(${deg}) scale(1.16) translate(-58 -57)"><rect x="5" y="7" width="116" height="113" fill="#4a1330"/><rect width="116" height="113" fill="#fff8ee"/><image x="8" y="8" width="100" height="75" href="assets/${encodeURIComponent(cfg.id)}/wall/${encodeURIComponent(picks[i])}"/><rect x="40" y="-9" width="36" height="17" fill="${colors[i % 4]}" opacity=".85" transform="rotate(${i % 2 ? 5 : -5} 58 0)"/></g>`).join('');
+      `<g class="wall-photo" data-wall-i="${i}" role="button" tabindex="0" aria-label="Xem ảnh kỷ niệm ${i + 1}" transform="translate(${x} ${y}) rotate(${deg}) scale(1.16) translate(-58 -57)"><g class="wall-card"><rect x="5" y="7" width="116" height="113" fill="#4a1330"/><rect class="wall-polaroid" width="116" height="113" fill="#fff8ee"/><image x="8" y="8" width="100" height="75" href="${wallItems[i].src}"/><rect x="40" y="-9" width="36" height="17" fill="${wallItems[i].tape}" opacity=".85" transform="rotate(${i % 2 ? 5 : -5} 58 0)"/></g></g>`).join('');
   }
 
   function fillTemplate(tmpl, name, shortName) {
@@ -614,6 +674,7 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
       $('pol-img').setAttribute('href', src);
       $('pin-img').alt = cfg.who ? `Ảnh pixel của ${cfg.who}` : 'Ảnh sinh nhật';
       $('pol-cap').textContent = capText;
+      frame.setAttribute('aria-label', capText ? `Xem rõ ảnh để bàn của ${capText}` : 'Xem rõ ảnh để bàn');
       frame.toggleAttribute('hidden', false);
 
       $('pin-img').src = src;
@@ -766,6 +827,65 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
     $('veil').hidden = true;
     document.querySelector('main').inert = false;
     $('read').focus({preventScroll: true});
+  }
+
+  let photoMode = null, activeWallIdx = -1, lastPhotoFocus = null;
+  function visibleWallIndices() {
+    return [...$('wall').children]
+      .map((el, i) => (getComputedStyle(el).display !== 'none' ? i : -1))
+      .filter(i => i >= 0);
+  }
+  function openWallPhoto(idx, trigger) {
+    const item = wallItems[idx];
+    if (!item) return;
+    const wasHidden = $('photo-veil').hidden;
+    photoMode = 'wall';
+    activeWallIdx = idx;
+    if (wasHidden) lastPhotoFocus = trigger || document.activeElement;
+    $('photo-box').classList.remove('is-desk');
+    $('photo-box').style.setProperty('--tape', item.tape);
+    $('photo-img').src = item.src;
+    $('photo-img').alt = `Ảnh kỷ niệm ${idx + 1}`;
+    const vis = visibleWallIndices();
+    const pos = vis.indexOf(idx);
+    $('photo-cap').textContent = vis.length > 1 && pos >= 0 ? `Kỷ niệm ${pos + 1} / ${vis.length}` : 'Ảnh kỷ niệm';
+    $('photo-prev').hidden = $('photo-next').hidden = vis.length <= 1;
+    $('photo-veil').hidden = false;
+    document.querySelector('main').inert = true;
+    if (wasHidden) $('photo-close').focus({preventScroll: true});
+  }
+  function stepWallPhoto(delta) {
+    if (photoMode !== 'wall') return;
+    const vis = visibleWallIndices();
+    if (vis.length <= 1) return;
+    const pos = vis.indexOf(activeWallIdx);
+    const next = vis[(pos + delta + vis.length) % vis.length];
+    openWallPhoto(next);
+  }
+  function openDeskPhoto(trigger) {
+    const src = cfg.avatarPath || cfg.avatarDataUri;
+    if (!src) return;
+    const wasHidden = $('photo-veil').hidden;
+    photoMode = 'desk';
+    activeWallIdx = -1;
+    if (wasHidden) lastPhotoFocus = trigger || document.activeElement;
+    $('photo-box').classList.add('is-desk');
+    $('photo-box').style.setProperty('--tape', '#ffc94a');
+    $('photo-img').src = src;
+    $('photo-img').alt = cfg.who ? `Ảnh để bàn của ${cfg.who}` : 'Ảnh để bàn';
+    $('photo-cap').textContent = (cfg.cap || cfg.who || '').trim() || 'Ảnh kỷ niệm';
+    $('photo-prev').hidden = $('photo-next').hidden = true;
+    $('photo-veil').hidden = false;
+    document.querySelector('main').inert = true;
+    if (wasHidden) $('photo-close').focus({preventScroll: true});
+  }
+  function closePhoto() {
+    if ($('photo-veil').hidden) return;
+    $('photo-veil').hidden = true;
+    photoMode = null;
+    if ($('veil').hidden) document.querySelector('main').inert = false;
+    if (lastPhotoFocus && lastPhotoFocus.isConnected) lastPhotoFocus.focus({preventScroll: true});
+    lastPhotoFocus = null;
   }
 
   function audio() {
@@ -1177,6 +1297,29 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
     };
   }
 
+  $('wall').addEventListener('click', e => {
+    const g = e.target.closest('.wall-photo');
+    if (g) openWallPhoto(Number(g.dataset.wallI), g);
+  });
+  $('wall').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const g = e.target.closest('.wall-photo');
+    if (!g) return;
+    e.preventDefault();
+    openWallPhoto(Number(g.dataset.wallI), g);
+  });
+  $('frame').addEventListener('click', () => openDeskPhoto($('frame')));
+  $('frame').addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openDeskPhoto($('frame'));
+    }
+  });
+  $('photo-close').onclick = closePhoto;
+  $('photo-veil').onclick = e => { if (e.target.id === 'photo-veil') closePhoto(); };
+  $('photo-prev').onclick = () => stepWallPhoto(-1);
+  $('photo-next').onclick = () => stepWallPhoto(1);
+
   $('sw').onclick = () => { lampOn = !lampOn; light(); };
   $('again').onclick = build;
   $('read').onclick = letter;
@@ -1184,6 +1327,11 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
   $('save-card').onclick = saveKeepsakePng;
   $('veil').onclick = e => { if (e.target.id === 'veil') fold(); };
   addEventListener('keydown', e => {
+    if (!$('photo-veil').hidden) {
+      if (e.key === 'Escape') { closePhoto(); return; }
+      if (e.key === 'ArrowLeft') { if (photoMode === 'wall') { e.preventDefault(); stepWallPhoto(-1); } return; }
+      if (e.key === 'ArrowRight') { if (photoMode === 'wall') { e.preventDefault(); stepWallPhoto(1); } return; }
+    }
     if (e.key === 'Escape' && !$('veil').hidden) fold();
     if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'e') {
       e.preventDefault();
