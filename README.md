@@ -19,7 +19,8 @@ ITUS-Birthday/
 │   ├── ITUS_100 miếng.png      # Logo ITUS gốc (giữ nguyên)
 │   ├── itus-logo.png           # Logo ITUS tên file chuẩn URL, đã cắt sát & tối ưu
 │   └── <id>/
-│       ├── avatar-pixel.png    # Ảnh pixel đã cắt gọn & tối ưu dung lượng
+│       ├── avatar-pixel.png    # Ảnh pixel đã cắt gọn & tối ưu dung lượng (hiện trong khung ảnh trên bàn)
+│       ├── wall/               # Ảnh dán trên tường (JPG 480x360)
 │       └── email-polaroid.gif  # Ảnh GIF bầu trời + mây + Polaroid + tem logo ITUS + nến cháy
 └── generated/
     └── email-<id>.html         # File HTML email độc lập chuẩn Gmail
@@ -44,6 +45,7 @@ ITUS-Birthday/
    }
    ```
    > **Tự động điền lời chúc:** `letterTemplate` và `emailTeaserTemplate` trong `members.json` sẽ tự thay `{name}` và `{shortName}` bằng tên thành viên. Nếu muốn viết riêng cho một bạn đặc biệt, chỉ cần thêm `"wish"`, `"emailTeaser"` hoặc `"from"` vào object của bạn đó để ghi đè!
+   > **Ảnh trên tường (không bắt buộc):** bỏ ảnh JPG 4:3 vào `assets/<id>/wall/` rồi thêm `"wall": [["a1.jpg", "a2.jpg"], ["b.jpg"]]`. Mỗi nhóm là một cảnh; mỗi lần mở trang, tối đa 16 cảnh được chọn ngẫu nhiên, mỗi cảnh một ảnh.
 3. Chạy lệnh tạo ảnh & email (cần Python 3 và thư viện `pillow`):
    ```bash
    python build_assets.py

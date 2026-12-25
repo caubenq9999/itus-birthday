@@ -3,11 +3,9 @@
   "orgName": "Đoàn khoa – Liên chi Hội khoa Công nghệ thông tin (ITUS)",
   "logo": "assets/ITUS_100 miếng.png",
   "music": {
-    "youtubeId": "IADhKnmQMtk",
-    "title": "Giữ Anh Cho Ngày Hôm Qua — Hoàng Dũng (ft. Rhymastic)",
-    "url": "https://youtu.be/IADhKnmQMtk",
-    "file": "HOÀNG DŨNG - GIỮ ANH CHO NGÀY HÔM QUA (feat. RHYMASTIC)  OFFICIAL MUSIC VIDEO.mp3",
-    "startSeconds": 10
+    "title": "Happy Birthday (piano)",
+    "file": "assets/bgm.mp3",
+    "startSeconds": 0
   },
   "defaultSender": "Thân ái và trân quý,\nBan Chấp hành Đoàn khoa – Liên chi Hội khoa Công nghệ thông tin.",
   "emailTeaserTemplate": "Tháng năm vẫn luôn lặng lẽ trôi, và hôm nay khi tuổi mới chính thức gõ cửa, chúng mình gửi đến {shortName} một tấm thiệp nhỏ thay cho món quà tinh thần, gói ghém những lời chúc tốt đẹp và sự trân quý từ đại gia đình ITUS. Nhấn nút bên dưới để thổi nến và mở thư nhé!",
@@ -22,7 +20,27 @@
       "candles": 7,
       "accent": "#0874a8",
       "accentRed": "#d82020",
-      "dateLabel": "HAPPY BIRTHDAY"
+      "dateLabel": "HAPPY BIRTHDAY",
+      "wall": [
+        ["IMG_0548.jpg", "IMG_0549.jpg", "IMG_0550.jpg", "IMG_0551.jpg", "IMG_0552.jpg"],
+        ["IMG_0936.jpg"],
+        ["IMG_1545.jpg", "IMG_1547.jpg", "IMG_1549.jpg", "IMG_1555.jpg"],
+        ["IMG_1746.jpg", "IMG_1747.jpg", "IMG_1765.jpg"],
+        ["IMG_1840.jpg"],
+        ["IMG_2830.jpg"],
+        ["IMG_3204.jpg", "IMG_3205.jpg", "IMG_3206.jpg", "IMG_3208.jpg", "IMG_3210.jpg", "IMG_3212.jpg", "IMG_3214.jpg"],
+        ["IMG_5360.jpg"],
+        ["IMG_5968.jpg", "IMG_5970.jpg", "IMG_5981.jpg"],
+        ["IMG_5983.jpg", "IMG_5987.jpg", "IMG_6003.jpg", "IMG_6007.jpg"],
+        ["IMG_6042.jpg"],
+        ["IMG_6137.jpg", "IMG_6141.jpg", "IMG_6144.jpg", "IMG_6146.jpg", "IMG_6148.jpg", "IMG_6153.jpg", "IMG_6159.jpg", "IMG_6168.jpg", "IMG_6170.jpg", "IMG_6179.jpg", "IMG_6190.jpg", "IMG_6194.jpg", "IMG_6200.jpg", "IMG_6209.jpg"],
+        ["IMG_6210.jpg"],
+        ["IMG_6216.jpg"],
+        ["IMG_6239.jpg"],
+        ["IMG_9875.jpg", "IMG_9876.jpg"],
+        ["IMG_9877.jpg"],
+        ["IMG_9878.jpg", "IMG_9879.jpg", "IMG_9880.jpg", "IMG_9881.jpg", "IMG_9882.jpg", "IMG_9883.jpg", "IMG_9884.jpg", "IMG_9885.jpg", "IMG_9886.jpg", "IMG_9887.jpg", "IMG_9888.jpg"]
+      ]
     }
   ]
 }
