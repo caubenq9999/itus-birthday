@@ -1,0 +1,12 @@
+# Raw heavy source assets (optimized copies live in assets/)
+XuanHuy.png
+*.mp3
+!assets/bgm.mp3
+assets/ITUS_100 miếng.png
+
+# Local authoring / admin tools
+thoi-nen.html
+build_assets.py
+email-preview.html
+generated/
+README.md

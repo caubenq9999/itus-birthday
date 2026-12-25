@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Thiệp sinh nhật &amp; Thổi nến — ITUS</title>
+<link rel="icon" type="image/png" href="assets/itus-logo.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Pacifico&family=Patrick+Hand&display=swap&subset=vietnamese">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#071b2e;
+  --deep:#030d18;
+  --lit:1;
+  --ink:#f5fbff;
+  --muted:#cde7f7;
+  --gold:#ffc94a;
+  --accent:#0874a8;
+  --heart:#d82020;
+  --paper:#fffbf2;
+  --paper-ink:#0a3d62;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;
+  overflow-x:clip;
+}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+main{
+  position:relative;
+  min-height:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:clamp(16px,3vh,30px) 16px 28px;
+  text-align:center;
+  overflow:clip;
+  background:
+    /* Soft outer vignette framing the stage without flattening the middle */
+    radial-gradient(ellipse at 50% 48%, transparent 52%, rgba(1, 6, 14, .62) 100%),
+    /* Subtle distant out-of-focus bokeh lights on the upper wall */
+    radial-gradient(circle at 14% 24%, rgba(255, 206, 118, .095) 0 42px, transparent 105px),
+    radial-gradient(circle at 26% 18%, rgba(102, 188, 238, .085) 0 28px, transparent 78px),
+    radial-gradient(circle at 82% 20%, rgba(255, 198, 108, .09) 0 48px, transparent 118px),
+    radial-gradient(circle at 74% 34%, rgba(88, 174, 224, .08) 0 32px, transparent 86px),
+    radial-gradient(circle at 90% 42%, rgba(255, 142, 118, .07) 0 34px, transparent 90px),
+    /* Delicate luminous table horizon edge separating wall and tabletop */
+    linear-gradient(90deg, transparent 8%, rgba(124, 199, 238, .22) 32%, rgba(255, 214, 132, .34) 50%, rgba(124, 199, 238, .22) 68%, transparent 92%) 0 61.5% / 100% 2px no-repeat,
+    /* Tiny distant twilight stars on the upper wall only */
+    radial-gradient(rgba(255, 255, 255, .14) 1px, transparent 1.4px) 0 0 / 42px 42px,
+    /* 3-plane atmospheric wall -> perspective tabletop */
+    linear-gradient(180deg, #04101d 0%, #082038 38%, #0c2c4a 61.2%, #0a2036 61.8%, #051322 82%, #020912 100%);
+}
+/* Volumetric backlit wall glow synced to candle intensity (--lit) */
+main::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse 46% 38% at 50% 46%, rgba(255, 196, 94, .22) 0%, rgba(255, 136, 66, .09) 46%, transparent 74%),
+    radial-gradient(ellipse 68% 46% at 50% 56%, rgba(8, 116, 168, .20) 0%, transparent 70%);
+  opacity:calc(0.35 + 0.65 * var(--lit));
+  transition:opacity .6s ease;
+}
+/* Warm elliptical candlelight pool cast across the tabletop plane */
+main::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:56%;
+  width:min(940px, 118vw);
+  height:36%;
+  transform:translateX(-50%);
+  z-index:0;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse 52% 48% at 56% 42%, rgba(255, 206, 112, .26) 0%, rgba(255, 146, 68, .12) 48%, transparent 76%),
+    radial-gradient(ellipse 42% 38% at 28% 50%, rgba(255, 214, 138, .11) 0%, transparent 72%);
+  filter:blur(8px);
+  opacity:calc(0.2 + 0.8 * var(--lit));
+  transition:opacity .6s ease;
+}
+main>:not(.stage):not(#fx){position:relative;z-index:2}
+
+.top-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding:6px 16px 6px 10px;
+  border-radius:999px;
+  background:rgba(255,255,255,.96);
+  border:2px solid rgba(114,192,232,.85);
+  color:#0a3d62;
+  font-size:12.5px;
+  font-weight:700;
+  letter-spacing:.25px;
+  margin-bottom:12px;
+  box-shadow:0 8px 24px rgba(2,14,28,.3);
+}
+.top-pill img{
+  height:28px;
+  width:auto;
+  display:block;
+}
+.top-pill .pill-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--accent);
+}
+
+h1{
+  font:400 clamp(30px,6.4vw,48px)/1.28 Pacifico,cursive;
+  margin:0;
+  max-width:19em;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+  text-shadow:0 3px 18px rgba(4,14,28,.55);
+}
+#msg{
+  margin:10px 0 0;
+  max-width:36em;
+  min-height:1.6em;
+  color:var(--muted);
+  white-space:pre-line;
+  overflow-wrap:anywhere;
+}
+
+/* Stage: Polaroid + Cake */
+.stage{
+  position:relative;
+  z-index:1;
+  width:min(100%,940px);
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  gap:clamp(14px,3.2vw,42px);
+  margin-top:clamp(12px,2.2vh,22px);
+}
+
+.polaroid{
+  position:relative;
+  flex:0 0 auto;
+  width:clamp(170px,22vw,232px);
+  background:#fff;
+  padding:11px 11px 10px;
+  border-radius:4px;
+  box-shadow:0 26px 48px -8px rgba(0, 0, 0, .78), 0 6px 14px rgba(0, 0, 0, .55), 0 0 44px rgba(255, 206, 102, .16), 0 2px 0 rgba(255, 255, 255, .85) inset;
+  transform:rotate(-3.2deg);
+  margin-bottom:clamp(16px,4vh,44px);
+  transition:transform .4s cubic-bezier(.2,.9,.3,1.2), box-shadow .3s;
+  z-index:2;
+}
+.polaroid::before{
+  content:"";
+  position:absolute;
+  top:-13px;
+  left:calc(50% - 44px);
+  width:88px;
+  height:24px;
+  background:repeating-linear-gradient(-45deg,rgba(8,116,168,.88) 0 8px,rgba(255,255,255,.88) 8px 14px);
+  border-radius:2px;
+  box-shadow:0 2px 6px rgba(4,12,26,.28);
+  transform:rotate(3.6deg);
+}
+.polaroid:hover{
+  transform:rotate(-1deg) translateY(-4px);
+}
+.polaroid.cheer{
+  animation:cheer .65s ease-in-out 3;
+}
+@keyframes cheer{
+  0%,100%{transform:rotate(-3.2deg) translateY(0) scale(1)}
+  35%{transform:rotate(2.4deg) translateY(-16px) scale(1.04)}
+  70%{transform:rotate(-2deg) translateY(-6px) scale(1.01)}
+}
+.polaroid-win{
+  position:relative;
+  width:100%;
+  aspect-ratio:234/258;
+  background:linear-gradient(180deg,#d8ecfc 0 64%,#fdf2e1 100%);
+  border:1px solid #d4dfea;
+  overflow:hidden;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+}
+.polaroid-win::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 20% 18%, rgba(255,255,255,.68) 0 13%, transparent 14%),
+    radial-gradient(circle at 32% 22%, rgba(255,255,255,.55) 0 9%, transparent 10%),
+    radial-gradient(circle at 82% 18%, rgba(255,255,255,.62) 0 10%, transparent 11%);
+}
+.polaroid-win img{
+  position:relative;
+  z-index:1;
+  max-width:94%;
+  max-height:94%;
+  width:auto;
+  height:auto;
+  display:block;
+  image-rendering:pixelated;
+  image-rendering:crisp-edges;
+}
+.polaroid-cap{
+  margin:8px 0 2px;
+  font:700 clamp(17px,2vw,21px)/1.25 "Patrick Hand","Segoe Print",cursive;
+  color:var(--paper-ink);
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+.polaroid-stamp{
+  position:absolute;
+  right:-18px;
+  bottom:-14px;
+  padding:5px 7px;
+  border:2px solid var(--accent);
+  border-radius:10px;
+  background:#ffffff;
+  transform:rotate(-8deg);
+  box-shadow:0 5px 14px rgba(0,0,0,.3);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.polaroid-stamp[hidden]{display:none}
+.polaroid-stamp img{
+  width:42px;
+  height:auto;
+  display:block;
+}
+
+.cake-wrap{
+  position:relative;
+  flex:1 1 560px;
+  max-width:600px;
+  display:flex;
+  justify-content:center;
+}
+#cake{
+  width:min(100%,600px);
+  height:auto;
+  max-height:56vh;
+  display:block;
+  touch-action:manipulation;
+  overflow:visible;
+  filter:drop-shadow(0 18px 34px rgba(0, 0, 0, .62));
+}
+#dark{transition:opacity 1s}
+#glow{transition:opacity .5s}
+.c{cursor:pointer}
+.c .hit{fill:transparent}
+.c.out{cursor:default}
+.smoke{opacity:0}
+.out .smoke{animation:up 1.8s ease-out}
+.out .f{display:none}
+@keyframes up{0%{opacity:.75}100%{opacity:0;transform:translate(10px,-52px)}}
+
+@media (max-width:779px){
+  .stage{flex-direction:column;align-items:center;gap:4px}
+  .polaroid{width:138px;padding:7px 7px 6px;margin-bottom:2px}
+  .polaroid::before{width:62px;height:18px;top:-9px;left:calc(50% - 31px)}
+  .polaroid-cap{font-size:15px;margin-top:5px}
+  .polaroid-stamp{display:none}
+  #cake{max-height:46vh}
+}
+
+/* Controls */
+#act{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  justify-content:center;
+  margin-top:10px;
+}
+#act button{
+  min-height:48px;
+  padding:10px 24px;
+  border-radius:999px;
+  border:2px solid var(--gold);
+  background:rgba(9,26,50,.55);
+  font-weight:600;
+  cursor:pointer;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-touch-callout:none;
+  transition:transform .12s, background .2s;
+}
+#act button:active{transform:scale(.97)}
+#act #mic,#act #again{
+  background:var(--gold);
+  color:#0a3d62;
+  box-shadow:0 6px 22px rgba(255,201,74,.28);
+}
+#act #mic{
+  width:78px;
+  height:78px;
+  padding:0;
+  border-radius:50%;
+  border:3px solid #fff6d6;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 8px 26px rgba(255,201,74,.38), 0 0 0 0 rgba(255,201,74,.5);
+  transition:transform .16s ease, box-shadow .2s ease;
+}
+#act #mic:hover{
+  transform:translateY(-2px) scale(1.05);
+  box-shadow:0 12px 30px rgba(255,201,74,.48), 0 0 0 6px rgba(255,201,74,.16);
+}
+#act #mic:active,#act #mic.blowing{
+  transform:scale(.95);
+  animation:blowPulse .9s ease-in-out infinite;
+}
+@keyframes blowPulse{
+  0%,100%{box-shadow:0 6px 20px rgba(255,201,74,.45), 0 0 0 0 rgba(255,201,74,.55)}
+  50%{box-shadow:0 8px 28px rgba(255,201,74,.6), 0 0 0 14px rgba(255,201,74,0)}
+}
+#act #mic .blow-ico{
+  width:50px;
+  height:50px;
+  display:block;
+  pointer-events:none;
+}
+#act #mic .gust{
+  stroke-dasharray:26;
+  stroke-dashoffset:0;
+  transition:transform .2s ease;
+}
+#act #mic.blowing .gust{
+  animation:gustFlow .7s linear infinite;
+}
+#act #mic.blowing .g2{animation-delay:.16s}
+#act #mic.blowing .g3{animation-delay:.32s}
+@keyframes gustFlow{
+  0%{stroke-dashoffset:26;opacity:.25;transform:translateX(-2px)}
+  55%{opacity:1}
+  100%{stroke-dashoffset:-26;opacity:.2;transform:translateX(3px)}
+}
+#act #read,#act #again{
+  width:56px;
+  height:56px;
+  padding:0;
+  border-radius:50%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  transition:transform .16s ease, box-shadow .2s ease;
+}
+#act #read{
+  background:rgba(255,255,255,.12);
+  border:2px solid var(--gold);
+  color:#fff8e6;
+}
+#act #read:hover,#act #again:hover{transform:translateY(-2px) scale(1.06)}
+#act #read svg,#act #again svg{width:26px;height:26px;display:block;pointer-events:none}
+#act [hidden]{display:none!important}
+#helper-row{
+  margin-top:10px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  align-items:center;
+  justify-content:center;
+}
+#tap-mode{
+  width:42px;
+  height:42px;
+  padding:0;
+  border-radius:50%;
+  border:1.5px solid rgba(200,231,247,.5);
+  background:rgba(4,40,64,.55);
+  color:#cde7f7;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition:transform .14s ease, background .18s ease, border-color .18s ease;
+}
+#tap-mode:hover{
+  transform:scale(1.06);
+  background:rgba(8,116,168,.45);
+  border-color:#fff;
+  color:#fff;
+}
+#tap-mode svg{width:20px;height:20px;display:block;pointer-events:none}
+#tap-mode svg[hidden],#tap-mode[hidden]{display:none!important}
+#bar{
+  width:200px;
+  height:9px;
+  border-radius:5px;
+  background:#0c2236;
+  overflow:hidden;
+  margin:10px auto 0;
+  border:1px solid rgba(255,201,74,.35);
+}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd98a,#ff7a59);transition:width .05s linear}
+#note{
+  margin:8px 0 0;
+  font-size:13.5px;
+  min-height:1.4em;
+  max-width:36em;
+  color:#d8eafc;
+}
+
+/* Hidden editor (?edit=1 or Ctrl+Shift+E) */
+#editor{
+  width:min(100%,480px);
+  margin-top:14px;
+  text-align:left;
+  background:rgba(9,26,50,.8);
+  border:1px dashed rgba(168,216,250,.55);
+  border-radius:12px;
+  padding:6px 14px 12px;
+}
+#editor[hidden]{display:none}
+#editor summary{
+  cursor:pointer;
+  min-height:40px;
+  display:grid;
+  place-items:center;
+  font-size:14px;
+  color:#ffe3a3;
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+#editor label{display:block;margin:0 0 11px;font-weight:600;font-size:14px}
+#editor input,#editor textarea{
+  display:block;width:100%;margin-top:4px;padding:9px 11px;
+  border:1px solid #4874a6;border-radius:10px;background:#0d2340;font-weight:400;font-size:15px;
+}
+#editor input[type=range]{padding:0;height:38px;border:0;background:none;accent-color:var(--gold)}
+#editor input[type=checkbox]{display:inline;width:20px;height:20px;margin:0 8px 0 0;vertical-align:middle;accent-color:var(--gold)}
+
+/* Scrapbook Letter Modal — modeled after last year's ITUS lined paper & blue ink */
+#veil{
+  position:fixed;
+  inset:0;
+  z-index:20;
+  display:grid;
+  place-items:center;
+  padding:14px;
+  background:rgba(1, 7, 14, .84);
+  backdrop-filter:blur(4px);
+  animation:fade .38s ease-out;
+}
+#veil[hidden]{display:none}
+#paper{
+  position:relative;
+  width:min(100%,610px);
+  max-height:93vh;
+  display:flex;
+  flex-direction:column;
+  background:var(--paper);
+  color:var(--paper-ink);
+  border-radius:6px;
+  box-shadow:0 22px 0 -10px rgba(4,12,24,.55), 0 30px 60px rgba(0,0,0,.48);
+  transform:rotate(-0.6deg);
+  animation:open .65s cubic-bezier(.2,.9,.3,1.1);
+}
+#paper::before{
+  content:"";
+  position:absolute;
+  top:-13px;
+  left:calc(50% - 58px);
+  width:116px;
+  height:26px;
+  background:repeating-linear-gradient(-45deg,rgba(8,116,168,.88) 0 9px,rgba(255,255,255,.9) 9px 15px);
+  border-radius:2px;
+  transform:rotate(1.8deg);
+  box-shadow:0 2px 6px rgba(4,12,26,.22);
+  z-index:3;
+}
+.star-sticker{
+  position:absolute;
+  pointer-events:none;
+  z-index:3;
+  filter:drop-shadow(0 2px 3px rgba(10,61,98,.25));
+}
+.star-sticker.tl{top:8px;left:10px;width:30px;height:30px;transform:rotate(-14deg)}
+.star-sticker.tl2{top:34px;left:28px;width:18px;height:18px;transform:rotate(16deg)}
+.star-sticker.tr{top:10px;right:12px;width:24px;height:24px;transform:rotate(12deg)}
+
+#text{
+  overflow-y:auto;
+  padding:32px 28px 10px 52px;
+  font:19.5px/31px "Patrick Hand","Segoe Print",cursive;
+  color:var(--paper-ink);
+  text-align:left;
+  background:
+    linear-gradient(90deg,transparent 38px,#e57373 38px 40px,transparent 40px),
+    repeating-linear-gradient(transparent 0 29px,#cbe2f2 29px 31px) 0 4px local;
+}
+.letter-pin{
+  float:right;
+  width:128px;
+  margin:2px 0 12px 16px;
+  background:#fff;
+  padding:7px 7px 6px;
+  border-radius:3px;
+  box-shadow:0 8px 18px rgba(19,52,92,.2);
+  transform:rotate(2.8deg);
+  position:relative;
+  border:1px solid #d9e2ec;
+}
+.letter-pin::before{
+  content:"";
+  position:absolute;
+  top:-9px;
+  left:calc(50% - 26px);
+  width:52px;
+  height:16px;
+  background:rgba(216,32,32,.78);
+  transform:rotate(-5deg);
+  border-radius:1px;
+}
+.letter-pin-win{
+  width:100%;
+  aspect-ratio:234/258;
+  background:linear-gradient(180deg,#d8ecfc 0 65%,#fdf2e1 100%);
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  overflow:hidden;
+  border:1px solid #d6e2ee;
+}
+.letter-pin-win img{
+  max-width:94%;
+  max-height:94%;
+  image-rendering:pixelated;
+  image-rendering:crisp-edges;
+}
+.letter-pin-cap{
+  margin:4px 0 0;
+  font:700 13px/1.2 "Patrick Hand","Segoe Print",cursive;
+  color:var(--paper-ink);
+  text-align:center;
+}
+@media (max-width:520px){
+  #text{padding:26px 16px 10px 44px;font-size:18px;line-height:29px}
+  .letter-pin{float:none;margin:4px auto 14px;width:116px}
+}
+#text p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.itus-red{color:var(--heart);font-weight:700}
+#dear{font-weight:700;font-size:1.12em;padding-bottom:14px;color:#0874a8}
+#sign{text-align:center;padding:22px 0 6px;font-weight:700;color:#0a3d62}
+#sign:empty{padding:0 0 12px}
+.letter-logo{
+  display:flex;
+  justify-content:center;
+  padding:8px 0 14px;
+}
+.letter-logo[hidden]{display:none}
+.letter-logo img{
+  width:136px;
+  max-width:46%;
+  height:auto;
+  display:block;
+}
+
+#foot{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 18px 14px 22px;
+  border-top:1px dashed #c9d9ea;
+  background:#f4ead2;
+  border-radius:0 0 6px 6px;
+}
+.foot-left{display:flex;align-items:center;gap:8px}
+.foot-left svg{width:58px;height:32px}
+.foot-btns{display:flex;gap:10px;align-items:center}
+#save-card,#shut{
+  width:44px;
+  height:44px;
+  padding:0;
+  border-radius:50%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition:transform .14s ease, box-shadow .18s ease;
+}
+#save-card:hover,#shut:hover{transform:translateY(-1px) scale(1.06)}
+#save-card:active,#shut:active{transform:scale(.95)}
+#save-card svg,#shut svg{width:21px;height:21px;display:block;pointer-events:none}
+#save-card svg[hidden]{display:none!important}
+#save-card{
+  border:2px solid var(--accent);
+  background:#fff;
+  color:var(--accent);
+}
+#save-card.busy{opacity:.65;cursor:wait}
+#save-card.saved{background:#0f8a4b;border-color:#0f8a4b;color:#fff}
+#shut{
+  border:0;
+  background:var(--heart);
+  color:#fff;
+}
+#save-card:focus-visible,#shut:focus-visible{outline-color:var(--paper-ink)}
+
+@keyframes fade{from{opacity:0}}
+@keyframes open{from{opacity:0;transform:translateY(50px) scale(.92) rotate(-2deg)}}
+
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+</style>
+</head>
+<body>
+<main>
+  <div class="top-pill">
+    <img id="top-logo" alt="ITUS" hidden>
+    <span class="pill-dot" id="pill-dot"></span>
+    <span id="postmark-label">Đoàn khoa – Liên chi Hội khoa CNTT</span>
+  </div>
+  <h1 id="title">Chúc mừng sinh nhật!</h1>
+  <p id="msg" aria-live="polite">Nhắm mắt lại, ước một điều, rồi thổi nến nhé.</p>
+
+  <div class="stage">
+    <figure class="polaroid" id="polaroid" hidden>
+      <div class="polaroid-win"><img id="pol-img" alt=""></div>
+      <figcaption class="polaroid-cap" id="pol-cap"></figcaption>
+      <span class="polaroid-stamp" id="pol-stamp" hidden><img id="pol-logo" alt="ITUS"></span>
+    </figure>
+
+    <div class="cake-wrap">
+      <svg id="cake" viewBox="0 0 680 500" role="group" aria-label="Bánh sinh nhật có nến đang cháy">
+        <defs>
+          <radialGradient id="gl"><stop stop-color="#ffd166" stop-opacity=".92"/><stop offset=".45" stop-color="#ff9347" stop-opacity=".36"/><stop offset="1" stop-color="#ff9347" stop-opacity="0"/></radialGradient>
+          <linearGradient id="side"><stop stop-color="#d8effb"/><stop offset=".55" stop-color="#9fd4f0"/><stop offset="1" stop-color="#5ba4cf"/></linearGradient>
+          <linearGradient id="ice"><stop stop-color="#ffffff"/><stop offset=".6" stop-color="#f7fbff"/><stop offset="1" stop-color="#cfe4f2"/></linearGradient>
+          <linearGradient id="fl" y1="1" y2="0" x2="0"><stop stop-color="#ff7a2f"/><stop offset=".5" stop-color="#ffc94a"/><stop offset="1" stop-color="#fff3b8"/></linearGradient>
+          <g id="berry"><path d="M0 24C-20 12-19-9-9-11Q0-14 9-11C19-9 20 12 0 24Z" fill="#d82020"/><path d="M0 24C20 12 19-9 9-11Q12 8 0 24Z" fill="#a61616"/><path d="M-12-11Q-5-8 0-18Q5-8 12-11Q6-2 0-6Q-6-2-12-11Z" fill="#5fa04a"/><path d="M-7 0v3M1 2v3M-3 9v3M7 0v3" stroke="#ffd98a" stroke-width="2" stroke-linecap="round"/></g>
+          <path id="star5" d="M12 1.8l3.1 6.3 6.9 1-5 4.9 1.2 6.9-6.2-3.3-6.2 3.3 1.2-6.9-5-4.9 6.9-1z"/>
+        </defs>
+        <circle id="glow" cx="340" cy="150" r="330" fill="url(#gl)"/>
+        <ellipse cx="350" cy="466" rx="290" ry="28" fill="#01070d"/>
+        <ellipse cx="340" cy="446" rx="272" ry="36" fill="#c98a3a"/>
+        <ellipse cx="340" cy="438" rx="272" ry="36" fill="#ffd98a"/>
+        <ellipse cx="340" cy="438" rx="246" ry="29" fill="#e5ad58"/>
+        <path d="M130 310V424A210 32 0 0 0 550 424V310Z" fill="url(#side)"/>
+        <path d="M130 372A210 32 0 0 0 550 372V384A210 32 0 0 1 130 384Z" fill="#ffffff" opacity=".82"/>
+        <ellipse cx="340" cy="306" rx="210" ry="34" fill="#ffffff"/>
+        <path d="M130 304V332q0 14 13 14t13-13q4-9 12 2v26q0 14 14 14t14-14v-9q6-9 13 0v5q0 14 14 14t14-14v-3q8-9 15 0v24q0 14 14 14t14-14v-20q7-9 15 0v5q0 14 14 14t14-14v-6q8-9 15 0v18q0 14 14 14t14-14v-20q8-9 15 0v3q0 14 14 14t14-14v-7q8-9 14-2v26q0 14 14 14t14-14v-32q8-9 14-4v3q0 13 12 13t12-14V304A210 34 0 0 1 130 304Z" fill="url(#ice)"/>
+        <ellipse cx="352" cy="308" rx="150" ry="22" fill="#b4d5e8"/>
+        <g id="cake-badge" hidden>
+          <ellipse cx="340" cy="402" rx="56" ry="32" fill="#ffffff" stroke="#0874a8" stroke-width="3"/>
+          <image id="cake-logo" x="296" y="374" width="88" height="56" preserveAspectRatio="xMidYMid meet"/>
+        </g>
+        <path d="M205 205V292A135 24 0 0 0 475 292V205Z" fill="url(#side)"/>
+        <path d="M205 200V226q0 11 11 11t11-11q6-8 12 0v18q0 12 12 12t12-12v-13q6-7 13 0v4q0 12 12 12t12-12q7-8 13 0v20q0 12 12 12t12-12v-18q7-8 13 0v3q0 12 12 12t12-12q7-8 13 0v15q0 12 12 12t12-12v-18q7-8 13-2v2q0 11 11 11t11-11q6-8 12-2t7-5V200Z" fill="url(#ice)"/>
+        <ellipse cx="340" cy="202" rx="135" ry="30" fill="#ffffff"/>
+        <g id="berries"></g>
+        <g id="candles"></g>
+        <rect id="dark" x="-2000" y="-2000" width="5000" height="5000" fill="#01070d" opacity="0" pointer-events="none"/>
+      </svg>
+    </div>
+  </div>
+
+  <div id="act">
+    <button id="mic" type="button" aria-label="Bấm giữ để thổi nến" title="Bấm giữ để thổi nến">
+      <svg class="blow-ico" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="24" cy="32" r="15.5" fill="#fff8e6" stroke="#0a3d62" stroke-width="3"/>
+        <path d="M18 26.5c1.8-2.4 4.2-2.4 6 0" stroke="#0a3d62" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="22.5" cy="33.5" r="2.8" fill="#f59aa0" opacity=".85"/>
+        <path d="M35.5 29.5c2.2 0 3.4 1.3 3.4 2.5s-1.2 2.5-3.4 2.5" stroke="#0a3d62" stroke-width="2.8" stroke-linecap="round"/>
+        <ellipse cx="34.5" cy="37.2" rx="2.9" ry="3.3" fill="#d82020" stroke="#0a3d62" stroke-width="2.1"/>
+        <path class="gust g1" d="M41.5 34.5c4.5-2.8 8.5-2.8 12.5-6.2" stroke="#0a3d62" stroke-width="2.8" stroke-linecap="round"/>
+        <path class="gust g2" d="M42.5 37.8h15" stroke="#0a3d62" stroke-width="2.8" stroke-linecap="round"/>
+        <path class="gust g3" d="M41.5 41.2c4.5 2.4 8.2 2.8 11.8 6" stroke="#0a3d62" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <button id="read" type="button" hidden aria-label="Đọc lại thư" title="Đọc lại thư">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+        <path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>
+      </svg>
+    </button>
+    <button id="again" type="button" hidden aria-label="Thắp lại nến" title="Thắp lại nến">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3c2.8 3.2 4 5.4 4 7.4a4 4 0 1 1-8 0C8 8.4 9.2 6.2 12 3z" fill="#d82020" stroke="#0a3d62" stroke-width="1.8"/>
+        <rect x="9.5" y="15" width="5" height="6" rx="1" fill="#fff" stroke="#0a3d62" stroke-width="1.8"/>
+      </svg>
+    </button>
+  </div>
+  <div id="bar" hidden><i></i></div>
+  <div id="helper-row">
+    <button id="tap-mode" type="button" aria-label="Chuyển sang micro" title="Chuyển sang micro">
+      <svg class="ico-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="3" width="6" height="11" rx="3"/>
+        <path d="M5 11a7 7 0 0 0 14 0"/>
+        <path d="M12 18v3M8.5 21h7"/>
+      </svg>
+      <svg class="ico-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" hidden aria-hidden="true">
+        <path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11"/>
+        <path d="M11 10.5V5.5a1.5 1.5 0 0 1 3 0V11"/>
+        <path d="M14 11V7a1.5 1.5 0 0 1 3 0v5.5"/>
+        <path d="M17 11.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-2a6 6 0 0 1-4.8-2.4L4.7 15a1.5 1.5 0 0 1 2.2-2L8 14"/>
+      </svg>
+    </button>
+  </div>
+  <p id="note" role="status"></p>
+
+  <details id="editor" hidden>
+    <summary>Chỉnh nhanh (chế độ soạn thảo)</summary>
+    <label>Tên người nhận<input id="who" maxlength="40" placeholder="Ví dụ: Xuân Huy" autocomplete="off"></label>
+    <label>Chữ dưới ảnh Polaroid<input id="cap" maxlength="32" placeholder="Ví dụ: Xuân Huy" autocomplete="off"></label>
+    <label>Lời chúc trên tờ giấy<textarea id="wish" rows="7" maxlength="3000"></textarea></label>
+    <label>Ký tên người gửi<textarea id="from" rows="2" maxlength="160" placeholder="Trân trọng,&#10;Ban Chấp hành..."></textarea></label>
+    <label>Số nến: <span id="nn">7</span><input id="num" type="range" min="1" max="20" value="7"></label>
+    <label><input id="snd" type="checkbox" checked>Phát nhạc khi nến tắt</label>
+  </details>
+</main>
+
+<div id="veil" hidden>
+  <div id="paper" role="dialog" aria-modal="true" aria-labelledby="dear">
+    <svg class="star-sticker tl" viewBox="0 0 24 24" aria-hidden="true"><use href="#star5" fill="#0874a8" stroke="#0a3d62" stroke-width="1"/></svg>
+    <svg class="star-sticker tl2" viewBox="0 0 24 24" aria-hidden="true"><use href="#star5" fill="#d82020" stroke="#991414" stroke-width="1"/></svg>
+    <svg class="star-sticker tr" viewBox="0 0 24 24" aria-hidden="true"><use href="#star5" fill="#ffc94a" stroke="#b88412" stroke-width="1"/></svg>
+
+    <div id="text" tabindex="0">
+      <div class="letter-pin" id="letter-pin" hidden>
+        <div class="letter-pin-win"><img id="pin-img" alt=""></div>
+        <p class="letter-pin-cap" id="pin-cap"></p>
+      </div>
+      <p id="dear"></p>
+      <p id="body"></p>
+      <p id="sign"></p>
+      <div class="letter-logo" id="letter-logo" hidden><img id="letter-logo-img" alt="ITUS"></div>
+    </div>
+    <div id="foot">
+      <div class="foot-left">
+        <svg viewBox="0 0 84 46" aria-hidden="true"><use href="#berry" x="22" y="20"/><use href="#berry" x="56" y="20"/></svg>
+      </div>
+      <div class="foot-btns">
+        <button id="save-card" type="button" aria-label="Lưu thiệp PNG" title="Lưu thiệp PNG">
+          <svg class="ico-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4v11"/>
+            <path d="M7.5 10.5L12 15l4.5-4.5"/>
+            <path d="M5 19h14"/>
+          </svg>
+          <svg class="ico-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" hidden aria-hidden="true">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+          </svg>
+        </button>
+        <button id="shut" type="button" aria-label="Gấp thư lại" title="Gấp thư lại">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script src="members-data.js"></script>
+<script>
+(() => {
+  const DEFAULT_WISH = 'Một năm vừa qua của bạn thế nào?\n\nChúc bạn tuổi mới thật nhiều sức khỏe, luôn tràn đầy nhiệt huyết và đạt được mọi dự định đang ấp ủ. Sinh nhật thật vui và đáng nhớ nhé!';
+  const $ = id => document.getElementById(id);
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const params = new URLSearchParams(location.search);
+
+  const DEFAULT_MUSIC = {
+    youtubeId: 'IADhKnmQMtk',
+    title: 'Giữ Anh Cho Ngày Hôm Qua — Hoàng Dũng (ft. Rhymastic)',
+    url: 'https://youtu.be/IADhKnmQMtk',
+    file: ''
+  };
+  let siteConfig = window.ITUS_BIRTHDAY_DATA || {
+    orgName: 'ITUS',
+    logoPath: '',
+    logoDataUri: '',
+    music: DEFAULT_MUSIC,
+    defaultSender: 'Ban Chấp hành Đoàn khoa - Liên chi Hội khoa Công nghệ thông tin',
+    letterTemplate: DEFAULT_WISH,
+    members: []
+  };
+  let cfg = {
+    id: 'birthday',
+    who: '',
+    shortName: '',
+    cap: '',
+    wish: DEFAULT_WISH,
+    from: '',
+    num: 7,
+    snd: true,
+    accent: '#0874a8',
+    avatarPath: '',
+    avatarDataUri: '',
+    logoPath: '',
+    logoDataUri: '',
+    music: {...DEFAULT_MUSIC}
+  };
+
+  let list = [], done = false, held = 0, turn = 0;
+  let stream = null, an = null, buf = null, floor = 0.01, calib = 0;
+  const isDesktop = matchMedia('(hover: hover) and (pointer: fine)').matches && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  let ac = null, wind = 0, simMode = isDesktop, simRamp = 0, simPulse = 0;
+  let bits = [], last = 0;
+  let bgmEl = null, bgmUnlocked = false, bgmFadeTimer = null;
+  const colors = ['#d82020', '#0874a8', '#ffc94a', '#3aa3d8'];
+
+  $('berries').innerHTML = [[163,300],[517,300],[186,312],[494,312]]
+    .map(([x,y]) => `<use href="#berry" x="${x}" y="${y-8}"/>`).join('');
+
+  function fillTemplate(tmpl, name, shortName) {
+    return String(tmpl || '')
+      .replace(/\{name\}/g, name)
+      .replace(/\{shortName\}/g, shortName);
+  }
+
+  function pickMember(data) {
+    const members = Array.isArray(data.members) ? data.members : [];
+    if (!members.length) return null;
+    const reqId = (params.get('id') || '').trim().toLowerCase();
+    if (reqId) {
+      const found = members.find(m => String(m.id || '').toLowerCase() === reqId);
+      if (found) return found;
+    }
+    return members[0];
+  }
+
+  function applyConfig(data, mergeFromUrl = true) {
+    siteConfig = data || siteConfig;
+    const m = pickMember(siteConfig);
+    const pre = window.ITUS_BIRTHDAY_DATA || {};
+    $('postmark-label').textContent = 'Đoàn khoa – Liên chi Hội khoa CNTT';
+
+    cfg.logoPath = siteConfig.logoPath || pre.logoPath || '';
+    cfg.logoDataUri = siteConfig.logoDataUri || pre.logoDataUri || '';
+    cfg.music = Object.assign({}, DEFAULT_MUSIC, pre.music || {}, siteConfig.music || {}, m?.music || {});
+    // Prefer URL-safe assets/bgm.mp3 from members-data.js over raw Unicode filename from live members.json
+    if (pre.music?.file === 'assets/bgm.mp3' && cfg.music.file && cfg.music.file !== 'assets/bgm.mp3' && !(m?.music?.file)) {
+      cfg.music.file = pre.music.file;
+    }
+    if (cfg.music.file) {
+      prepareLocalAudio();
+    }
+
+    if (m) {
+      const name = m.name || '';
+      const shortName = m.shortName || name;
+      cfg.id = m.id || 'birthday';
+      cfg.who = name;
+      cfg.shortName = shortName;
+      cfg.cap = m.polaroidCaption || name;
+      cfg.wish = m.wish || (siteConfig.letterTemplate ? fillTemplate(siteConfig.letterTemplate, name, shortName) : DEFAULT_WISH);
+      cfg.from = m.from || siteConfig.defaultSender || '';
+      cfg.num = Math.max(1, Math.min(20, Number(m.candles) || 7));
+      cfg.accent = m.accent || '#0e6eb8';
+      const preM = (pre.members || []).find(x => x.id === m.id);
+      cfg.avatarPath = m.avatarPath || preM?.avatarPath || '';
+      cfg.avatarDataUri = m.avatarDataUri || preM?.avatarDataUri || '';
+    }
+
+    if (mergeFromUrl) {
+      if (params.get('who')) cfg.who = params.get('who');
+      if (params.get('from')) cfg.from = params.get('from');
+      if (params.get('num')) cfg.num = Math.max(1, Math.min(20, Number(params.get('num')) || cfg.num));
+    }
+
+    document.documentElement.style.setProperty('--accent', cfg.accent);
+    syncEditorFields();
+    renderBranding();
+    renderAvatar();
+    build();
+  }
+
+  function renderBranding() {
+    const logoSrc = cfg.logoPath || cfg.logoDataUri;
+    if (logoSrc) {
+      $('top-logo').src = logoSrc;
+      $('top-logo').hidden = false;
+      $('pill-dot').hidden = true;
+      $('pol-logo').src = logoSrc;
+      $('pol-stamp').hidden = false;
+      $('letter-logo-img').src = logoSrc;
+      $('letter-logo').hidden = false;
+      $('cake-logo').setAttribute('href', logoSrc);
+      $('cake-badge').removeAttribute('hidden');
+    } else {
+      $('top-logo').hidden = true;
+      $('pill-dot').hidden = false;
+      $('pol-stamp').hidden = true;
+      $('letter-logo').hidden = true;
+      $('cake-badge').setAttribute('hidden', '');
+    }
+  }
+
+  function renderAvatar() {
+    const src = cfg.avatarPath || cfg.avatarDataUri;
+    const pol = $('polaroid');
+    const pin = $('letter-pin');
+    const capText = (cfg.cap || cfg.who || '').trim();
+    if (src) {
+      $('pol-img').src = src;
+      $('pol-img').alt = cfg.who ? `Ảnh pixel của ${cfg.who}` : 'Ảnh sinh nhật';
+      $('pol-cap').textContent = capText;
+      pol.hidden = false;
+
+      $('pin-img').src = src;
+      $('pin-img').alt = $('pol-img').alt;
+      $('pin-cap').textContent = capText;
+      pin.hidden = false;
+    } else {
+      pol.hidden = true;
+      pin.hidden = true;
+    }
+  }
+
+  function syncEditorFields() {
+    $('who').value = cfg.who;
+    $('cap').value = cfg.cap;
+    $('wish').value = cfg.wish;
+    $('from').value = cfg.from;
+    $('num').value = cfg.num;
+    $('nn').textContent = cfg.num;
+    $('snd').checked = cfg.snd;
+  }
+
+  function syncModeUi() {
+    const label = simMode ? 'Bấm giữ để thổi nến' : 'Bấm giữ và thổi vào micro';
+    $('mic').setAttribute('aria-label', label);
+    $('mic').title = label;
+    const tm = $('tap-mode');
+    const switchLabel = simMode ? 'Dùng micro' : 'Chuyển sang bấm nút';
+    tm.setAttribute('aria-label', switchLabel);
+    tm.title = switchLabel;
+    tm.querySelector('.ico-mic').hidden = !simMode;
+    tm.querySelector('.ico-hand').hidden = simMode;
+  }
+
+  function build() {
+    const n = cfg.num;
+    done = false;
+    wind = 0;
+    simRamp = 0;
+    simPulse = 0;
+    stopMusic();
+    bits = [];
+    $('polaroid').classList.remove('cheer');
+
+    const pos = Array.from({length: n}, (_, i) => {
+      if (n === 1) return [340, 204];
+      if (n <= 6) return [340 + (i - (n - 1) / 2) * Math.min(44, 200 / (n - 1)), 204 + (i % 2 ? 7 : -5)];
+      const a = i / n * 2 * Math.PI + 0.2;
+      return [340 + Math.cos(a) * 108, 203 + Math.sin(a) * 19];
+    }).sort((a, b) => a[1] - b[1]);
+
+    $('candles').innerHTML = pos.map(([x, y], i) => `
+      <g class="c" data-i="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" role="button" tabindex="0" aria-label="Nến số ${i + 1} - chạm để thổi tắt">
+        <rect class="hit" x="-16" y="-102" width="32" height="106" rx="10"/>
+        <ellipse cx="3" cy="1" rx="9" ry="3" fill="#e7b7b8"/>
+        <path d="M-5-62V0Q0 3 5 0V-62Z" fill="${colors[i % 4]}"/>
+        <path d="M-5-46 5-54V-46L-5-38ZM-5-24 5-32V-24L-5-16Z" fill="#fff" opacity=".85"/>
+        <path d="M2-62H5V0L2 1Z" opacity=".18"/>
+        <path d="M0-62V-70" stroke="#3a0a22" stroke-width="2"/>
+        <g class="f"><circle cy="-80" r="24" fill="url(#gl)"/><path d="M0-66C-10-68-9-80 0-98C9-80 10-68 0-66Z" fill="url(#fl)"/></g>
+        <path class="smoke" d="M0-72q-8-9 0-17t0-18" fill="none" stroke="#e9cdd6" stroke-width="3" stroke-linecap="round"/>
+      </g>`).join('');
+
+    list = [...$('candles').children].map(el => {
+      const item = {el, f: el.querySelector('.f'), hp: 1, on: true, tough: 0.45 + Math.random() * 0.9, ph: Math.random() * 9};
+      el.addEventListener('click', () => put(item));
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          put(item);
+        }
+      });
+      return item;
+    });
+
+    $('again').hidden = $('read').hidden = true;
+    $('mic').hidden = false;
+    $('tap-mode').hidden = false;
+    syncModeUi();
+    $('note').textContent = '';
+    words();
+    light();
+  }
+
+  function setHighlightedText(el, text) {
+    el.textContent = '';
+    const parts = String(text || '').split(/(\bITUS\b)/g);
+    for (const part of parts) {
+      if (part === 'ITUS') {
+        const sp = document.createElement('span');
+        sp.className = 'itus-red';
+        sp.textContent = 'ITUS';
+        el.appendChild(sp);
+      } else if (part) {
+        el.appendChild(document.createTextNode(part));
+      }
+    }
+  }
+
+  function words() {
+    const w = cfg.who.trim();
+    const title = 'Chúc mừng sinh nhật' + (w ? ', ' + w : '') + '!';
+    $('title').textContent = title;
+    document.title = title + ' — ITUS';
+    $('dear').textContent = w ? 'Thân chào ' + w + ',' : 'Thân chào bạn,';
+    setHighlightedText($('body'), cfg.wish);
+    setHighlightedText($('sign'), cfg.from.trim());
+    $('msg').textContent = done
+      ? 'Nến tắt rồi, điều ước đã được gửi đi! ✨'
+      : 'Nhắm mắt lại, ước một điều, rồi thổi nến nhé.';
+  }
+
+  function light() {
+    const r = list.length ? list.filter(c => c.on).length / list.length : 0;
+    $('glow').style.opacity = r ? 0.35 + 0.65 * r : 0;
+    $('dark').setAttribute('opacity', done ? 0 : (1 - r) * 0.35);
+    document.documentElement.style.setProperty('--lit', done ? '0.55' : (r ? (0.25 + 0.75 * r).toFixed(2) : '0'));
+  }
+
+  function put(c) {
+    if (!c.on) return;
+    audio();
+    unlockLocalAudio();
+    c.on = false;
+    c.el.classList.add('out');
+    light();
+    if (list.every(x => !x.on)) setTimeout(finish, 820);
+  }
+
+  function finish() {
+    if (done || list.some(c => c.on)) return;
+    done = true;
+    micOff();
+    words();
+    light();
+    $('mic').hidden = true;
+    $('tap-mode').hidden = true;
+    $('again').hidden = $('read').hidden = false;
+    $('note').textContent = '';
+    if (!calm) $('polaroid').classList.add('cheer');
+    if (!calm) {
+      for (let i = 0; i < 160; i++) {
+        bits.push({
+          x: Math.random() * innerWidth,
+          y: -Math.random() * innerHeight * 0.9,
+          vx: Math.random() * 64 - 32,
+          vy: 110 + Math.random() * 150,
+          r: Math.random() * 6,
+          s: Math.random() * 6 - 3,
+          w: 6 + Math.random() * 7,
+          c: ['#0874a8', '#d82020', '#ffc94a', '#7cc7ee', '#ffffff'][i % 5]
+        });
+      }
+    }
+    letter();
+    if (cfg.snd) playMusic();
+  }
+
+  function letter() {
+    $('veil').hidden = false;
+    $('text').scrollTop = 0;
+    document.querySelector('main').inert = true;
+    $('shut').focus({preventScroll: true});
+  }
+  function fold() {
+    $('veil').hidden = true;
+    document.querySelector('main').inert = false;
+    $('read').focus({preventScroll: true});
+  }
+
+  function audio() {
+    try {
+      ac ??= new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+    } catch {}
+  }
+  function prepareLocalAudio() {
+    if (!cfg.music.file) return null;
+    if (!bgmEl) {
+      bgmEl = document.createElement('audio');
+      bgmEl.preload = 'auto';
+      bgmEl.loop = true;
+    }
+    if (bgmEl.getAttribute('src') !== cfg.music.file) {
+      bgmEl.setAttribute('src', cfg.music.file);
+      bgmUnlocked = false;
+    }
+    return bgmEl;
+  }
+
+  function unlockLocalAudio() {
+    const el = prepareLocalAudio();
+    if (!el || bgmUnlocked || done) return;
+    el.muted = true;
+    const p = el.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        if (!done) {
+          el.pause();
+          el.currentTime = 0;
+        }
+        el.muted = false;
+        bgmUnlocked = true;
+      }).catch(() => {
+        el.muted = false;
+      });
+    } else {
+      el.muted = false;
+    }
+  }
+
+  function clearFade() {
+    if (bgmFadeTimer) {
+      clearInterval(bgmFadeTimer);
+      bgmFadeTimer = null;
+    }
+  }
+
+  function playMusic() {
+    const aud = prepareLocalAudio();
+    if (!aud) return;
+    clearFade();
+    aud.muted = false;
+    aud.volume = 0.05;
+    try { aud.currentTime = 0; } catch {}
+    aud.play().then(() => {
+      let vol = 0.05;
+      bgmFadeTimer = setInterval(() => {
+        vol = Math.min(1, vol + 0.095);
+        aud.volume = vol;
+        if (vol >= 1) clearFade();
+      }, 35);
+    }).catch(() => {
+      aud.volume = 1;
+    });
+  }
+
+  function stopMusic() {
+    clearFade();
+    if (bgmEl) {
+      try {
+        bgmEl.pause();
+        bgmEl.currentTime = 0;
+        bgmEl.volume = 1;
+      } catch {}
+    }
+  }
+
+  function enableSimMode(message) {
+    simMode = true;
+    $('mic').classList.toggle('blowing', Boolean(held));
+    $('bar').hidden = !held;
+    syncModeUi();
+    if (message) $('note').textContent = message;
+  }
+
+  async function micOn() {
+    if (held || done) return;
+    held = 1;
+    const me = ++turn;
+    audio();
+    unlockLocalAudio();
+    if (simMode) {
+      simPulse = 0.65;
+      $('mic').classList.add('blowing');
+      $('bar').hidden = false;
+      return;
+    }
+    $('note').textContent = '';
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !ac) {
+        throw new Error('NO_MIC_API');
+      }
+      const s = await navigator.mediaDevices.getUserMedia({
+        audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}
+      });
+      if (!held || me !== turn || done) {
+        s.getTracks().forEach(t => t.stop());
+        if (!done && me === turn) $('note').textContent = 'Micro đã sẵn sàng! Giữ nút trong lúc thổi nhé.';
+        return;
+      }
+      stream = s;
+      an = ac.createAnalyser();
+      an.fftSize = 1024;
+      buf = new Uint8Array(1024);
+      ac.createMediaStreamSource(s).connect(an);
+      calib = 0.2;
+      floor = 0.005;
+      $('mic').classList.add('blowing');
+      $('bar').hidden = false;
+    } catch {
+      if (me !== turn) return;
+      enableSimMode('Không dùng được micro — bạn chỉ cần bấm giữ nút để thổi gió, hoặc chạm trực tiếp vào từng cây nến nhé!');
+    }
+  }
+
+  function micOff() {
+    held = 0;
+    simRamp = 0;
+    stream?.getTracks().forEach(t => t.stop());
+    stream = an = null;
+    $('mic').classList.toggle('blowing', Boolean(simMode && simPulse > 0 && !done));
+    syncModeUi();
+    if (!(simMode && simPulse > 0 && !done)) $('bar').hidden = true;
+  }
+
+  function level(dt) {
+    if (simMode && !done && (held || simPulse > 0)) {
+      if (simPulse > 0) simPulse = Math.max(0, simPulse - dt);
+      if (held) simRamp = Math.min(1, simRamp + dt * 1.35);
+      return held ? 0.58 + 0.42 * simRamp : 0.72;
+    }
+    if (!an) return 0;
+    an.getByteTimeDomainData(buf);
+    let s = 0;
+    for (const v of buf) s += ((v - 128) / 128) ** 2;
+    const r = Math.sqrt(s / buf.length);
+    if (calib > 0) {
+      calib -= dt;
+      floor = Math.min(0.025, Math.max(floor, r));
+      return 0;
+    }
+    return Math.min(1, Math.max(0, (r - floor * 1.6 - 0.03) / 0.12));
+  }
+
+  const cv = $('fx'), cx = cv.getContext('2d');
+  function size() {
+    const d = Math.min(2, devicePixelRatio || 1);
+    cv.width = innerWidth * d;
+    cv.height = innerHeight * d;
+    cx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  addEventListener('resize', size);
+  size();
+
+  let drawn = false;
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000 || 0);
+    last = now;
+    const l = level(dt);
+    if (an || (simMode && !done && (held || simPulse > 0))) {
+      $('bar').hidden = false;
+      $('bar').firstChild.style.width = (l * 100).toFixed(1) + '%';
+    } else if (simMode && !held) {
+      $('bar').hidden = true;
+      $('mic').classList.remove('blowing');
+    }
+    wind += (l - wind) * Math.min(1, dt * 9);
+
+    for (const c of list) {
+      if (!c.on) continue;
+      c.hp += wind > 0.15 ? -wind * dt / c.tough : dt * 0.5;
+      c.hp = Math.min(1, c.hp);
+      if (c.hp <= 0) {
+        put(c);
+        continue;
+      }
+      const t = now / 1000;
+      const w = calm ? 0 : Math.sin(t * 7 + c.ph) * 3 + Math.sin(t * 13 + c.ph * 2) * 2;
+      const sc = (0.55 + 0.45 * c.hp) * (calm ? 1 : 1 + Math.sin(t * 11 + c.ph) * 0.05);
+      c.f.setAttribute('transform', `translate(0 -66) rotate(${(w + wind * 48).toFixed(1)}) scale(${(sc * (1 - wind * 0.15)).toFixed(3)} ${sc.toFixed(3)}) translate(0 66)`);
+    }
+
+    if (bits.length || drawn) {
+      cx.clearRect(0, 0, innerWidth, innerHeight);
+      drawn = bits.length > 0;
+      for (const b of bits) {
+        b.x += (b.vx + Math.sin(now / 400 + b.r) * 30) * dt;
+        b.y += b.vy * dt;
+        b.r += b.s * dt;
+        cx.save();
+        cx.translate(b.x, b.y);
+        cx.rotate(b.r);
+        cx.scale(1, Math.cos(b.r * 2));
+        cx.fillStyle = b.c;
+        cx.fillRect(-b.w / 2, -b.w / 3, b.w, b.w * 0.66);
+        cx.restore();
+      }
+      bits = bits.filter(b => b.y < innerHeight + 20);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function loadImg(src) {
+    if (!src) return Promise.resolve(null);
+    return new Promise(resolve => {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(null);
+      im.src = src;
+    });
+  }
+
+  function drawStar(ctx, x, y, outerR, innerR, fill, stroke) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = i * Math.PI / 5 - Math.PI / 2;
+      const r = i % 2 === 0 ? outerR : innerR;
+      const px = x + Math.cos(a) * r;
+      const py = y + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+
+  // Dynamic-height Scrapbook Keepsake PNG modeled after last year's ITUS card
+  async function saveKeepsakePng() {
+    const btn = $('save-card');
+    const icoDl = btn.querySelector('.ico-dl');
+    const icoOk = btn.querySelector('.ico-ok');
+    btn.disabled = true;
+    btn.classList.add('busy');
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const W = 900;
+      const px = 60, pw = W - 120;
+      const py = 132;
+      const lineH = 40;
+      const bodyStartY = py + 148;
+      const textX = px + 88;
+      const fullMaxW = pw - 126;
+      const topRightReservedW = 248;
+
+      // Pre-measure wrapped body lines so canvas height fits EVERY line without clipping
+      const probe = document.createElement('canvas').getContext('2d');
+      probe.font = '29px "Patrick Hand", "Segoe Print", cursive';
+      const laidOut = [];
+      let yCur = bodyStartY;
+      for (const para of String(cfg.wish || '').split('\n')) {
+        if (!para.trim()) { yCur += 22; continue; }
+        const words = para.split(/\s+/);
+        let cur = '';
+        for (const w of words) {
+          const maxW = yCur < py + 336 ? (fullMaxW - topRightReservedW) : fullMaxW;
+          const test = cur ? cur + ' ' + w : w;
+          if (probe.measureText(test).width > maxW && cur) {
+            laidOut.push({text: cur, y: yCur});
+            yCur += lineH;
+            cur = w;
+          } else {
+            cur = test;
+          }
+        }
+        if (cur) {
+          laidOut.push({text: cur, y: yCur});
+          yCur += lineH;
+        }
+      }
+
+      const signLines = cfg.from.trim() ? cfg.from.trim().split('\n') : [];
+      const signStartY = Math.max(yCur + 34, py + 430);
+      const logoAreaY = signStartY + signLines.length * 36 + 18;
+      const ph = Math.max(980, logoAreaY + 135 - py);
+      const H = py + ph + 62;
+
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const g = c.getContext('2d');
+
+      // Sky-blue background in ITUS cerulean tone with fluffy clouds
+      const skyGrad = g.createLinearGradient(0, 0, 0, 260);
+      skyGrad.addColorStop(0, '#0b7ab0');
+      skyGrad.addColorStop(1, '#bfe3f7');
+      g.fillStyle = skyGrad;
+      g.fillRect(0, 0, W, 260);
+      g.fillStyle = '#e8f5fc';
+      g.fillRect(0, 260, W, H - 260);
+      g.fillStyle = 'rgba(255,255,255,0.9)';
+      for (const [cx0, cy0, cr] of [[90,115,58],[160,100,70],[250,112,56],[360,96,64],[470,108,58],[580,94,68],[690,108,60],[790,102,66]]) {
+        g.beginPath(); g.arc(cx0, cy0, cr, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = '#ffffff';
+      g.font = '700 34px "Be Vietnam Pro", Arial, sans-serif';
+      g.textAlign = 'center';
+      g.shadowColor = 'rgba(10,61,98,0.28)';
+      g.shadowBlur = 10;
+      g.fillText('HAPPY BIRTHDAY!', W / 2, 76);
+      g.shadowColor = 'transparent';
+
+      // Warm cream lined paper
+      g.save();
+      g.shadowColor = 'rgba(10, 61, 98, 0.22)';
+      g.shadowBlur = 32;
+      g.shadowOffsetY = 14;
+      g.fillStyle = '#fffbf2';
+      g.fillRect(px, py, pw, ph);
+      g.restore();
+
+      g.strokeStyle = '#cbe2f2';
+      g.lineWidth = 2;
+      for (let ly = py + 82; ly < py + ph - 32; ly += lineH) {
+        g.beginPath(); g.moveTo(px, ly); g.lineTo(px + pw, ly); g.stroke();
+      }
+      g.strokeStyle = '#e57373';
+      g.lineWidth = 3;
+      g.beginPath(); g.moveTo(px + 66, py); g.lineTo(px + 66, py + ph); g.stroke();
+
+      // Top ITUS blue washi tape
+      g.save();
+      g.translate(W / 2, py);
+      g.rotate(0.025);
+      g.fillStyle = 'rgba(8,116,168,0.88)';
+      g.fillRect(-108, -19, 216, 38);
+      g.restore();
+
+      // Corner ITUS star stickers
+      drawStar(g, px + 30, py + 34, 22, 10, '#0874a8', '#0a3d62');
+      drawStar(g, px + 58, py + 62, 13, 6, '#d82020', '#991414');
+      drawStar(g, px + pw - 34, py + 34, 18, 8, '#ffc94a', '#b88412');
+
+      // Load avatar & ITUS logo from taint-free data URIs when present
+      const [avatarImg, logoImg] = await Promise.all([
+        loadImg(cfg.avatarDataUri || cfg.avatarPath),
+        loadImg(cfg.logoDataUri || cfg.logoPath)
+      ]);
+
+      // Pinned Polaroid inside top-right
+      if (avatarImg) {
+        g.save();
+        g.translate(px + pw - 134, py + 178);
+        g.rotate(0.055);
+        g.shadowColor = 'rgba(19,52,92,0.22)';
+        g.shadowBlur = 18;
+        g.shadowOffsetY = 8;
+        g.fillStyle = '#ffffff';
+        g.fillRect(-98, -118, 196, 244);
+        g.shadowColor = 'transparent';
+        g.fillStyle = '#d8ecfc';
+        g.fillRect(-84, -104, 168, 184);
+        const sc = Math.min(158 / avatarImg.width, 174 / avatarImg.height);
+        const iw = avatarImg.width * sc, ih = avatarImg.height * sc;
+        g.imageSmoothingEnabled = false;
+        g.drawImage(avatarImg, -iw / 2, -104 + 184 - ih, iw, ih);
+        g.imageSmoothingEnabled = true;
+        g.fillStyle = '#13345c';
+        g.font = '700 23px "Patrick Hand", "Segoe Print", cursive';
+        g.textAlign = 'center';
+        g.fillText((cfg.cap || cfg.who || '').slice(0, 20), 0, 108);
+        g.fillStyle = 'rgba(216,32,32,0.82)';
+        g.rotate(-0.08);
+        g.fillRect(-44, -130, 88, 22);
+        g.restore();
+      }
+
+      // Greeting in ITUS cerulean/crimson ink
+      g.textAlign = 'left';
+      g.fillStyle = '#0874a8';
+      g.font = '700 35px "Patrick Hand", "Segoe Print", cursive';
+      g.fillText(cfg.who.trim() ? `Thân chào ${cfg.who.trim()},` : 'Thân chào bạn,', textX, py + 88);
+
+      for (const item of laidOut) {
+        let curX = textX;
+        const segs = String(item.text).split(/(\bITUS\b)/g);
+        for (const seg of segs) {
+          if (!seg) continue;
+          if (seg === 'ITUS') {
+            g.font = '700 29px "Patrick Hand", "Segoe Print", cursive';
+            g.fillStyle = '#d82020';
+          } else {
+            g.font = '29px "Patrick Hand", "Segoe Print", cursive';
+            g.fillStyle = '#0a3d62';
+          }
+          g.fillText(seg, curX, item.y);
+          curX += g.measureText(seg).width;
+        }
+      }
+
+      // Centered signature + official ITUS logo
+      if (signLines.length) {
+        g.textAlign = 'center';
+        g.fillStyle = '#0a3d62';
+        g.font = '700 29px "Patrick Hand", "Segoe Print", cursive';
+        signLines.forEach((ln, idx) => {
+          g.fillText(ln, W / 2, signStartY + idx * 36);
+        });
+      }
+      if (logoImg) {
+        const lw = 164;
+        const lh = lw * (logoImg.height / logoImg.width);
+        g.drawImage(logoImg, W / 2 - lw / 2, logoAreaY, lw, lh);
+      }
+
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = `thiep-sinh-nhat-${cfg.id || 'itus'}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      btn.classList.remove('busy');
+      btn.classList.add('saved');
+      icoDl.hidden = true;
+      icoOk.hidden = false;
+      setTimeout(() => {
+        btn.classList.remove('saved');
+        icoDl.hidden = false;
+        icoOk.hidden = true;
+        btn.disabled = false;
+      }, 1800);
+    } catch (err) {
+      console.error(err);
+      btn.classList.remove('busy');
+      btn.disabled = false;
+    }
+  }
+
+  // Event wiring
+  const M = $('mic');
+  M.onpointerdown = e => {
+    if (e.button) return;
+    try { M.setPointerCapture(e.pointerId); } catch {}
+    micOn();
+  };
+  M.onpointerup = M.onpointercancel = M.onblur = micOff;
+  M.oncontextmenu = e => e.preventDefault();
+  M.onkeydown = e => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat) micOn();
+    }
+  };
+  M.onkeyup = micOff;
+
+  $('tap-mode').onclick = () => {
+    micOff();
+    simPulse = 0;
+    if (!simMode) {
+      enableSimMode('Đã chuyển sang bấm nút để thổi nến!');
+    } else {
+      simMode = false;
+      syncModeUi();
+      $('note').textContent = 'Đã bật chế độ micro — bấm giữ nút rồi thổi nhé!';
+    }
+  };
+
+  $('again').onclick = build;
+  $('read').onclick = letter;
+  $('shut').onclick = fold;
+  $('save-card').onclick = saveKeepsakePng;
+  $('veil').onclick = e => { if (e.target.id === 'veil') fold(); };
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('veil').hidden) fold();
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'e') {
+      e.preventDefault();
+      const ed = $('editor');
+      ed.hidden = !ed.hidden;
+      if (!ed.hidden) ed.open = true;
+    }
+  });
+
+  if (params.get('edit') === '1') {
+    $('editor').hidden = false;
+    $('editor').open = true;
+  }
+  $('who').oninput = e => { cfg.who = e.target.value; words(); };
+  $('cap').oninput = e => { cfg.cap = e.target.value; renderAvatar(); };
+  $('wish').oninput = e => { cfg.wish = e.target.value; words(); };
+  $('from').oninput = e => { cfg.from = e.target.value; words(); };
+  $('num').oninput = e => { cfg.num = +e.target.value; $('nn').textContent = cfg.num; micOff(); build(); };
+  $('snd').onchange = e => { cfg.snd = e.target.checked; if (!cfg.snd) stopMusic(); };
+
+  applyConfig(siteConfig, true);
+  if (/^https?:/.test(location.protocol)) {
+    fetch('members.json', {cache: 'no-store'})
+      .then(r => r.ok ? r.json() : null)
+      .then(json => { if (json && Array.isArray(json.members)) applyConfig(json, true); })
+      .catch(() => {});
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

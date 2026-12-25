@@ -1,0 +1,28 @@
+{
+  "siteUrl": "https://itus-birthday.vercel.app",
+  "orgName": "Đoàn khoa – Liên chi Hội khoa Công nghệ thông tin (ITUS)",
+  "logo": "assets/ITUS_100 miếng.png",
+  "music": {
+    "youtubeId": "IADhKnmQMtk",
+    "title": "Giữ Anh Cho Ngày Hôm Qua — Hoàng Dũng (ft. Rhymastic)",
+    "url": "https://youtu.be/IADhKnmQMtk",
+    "file": "HOÀNG DŨNG - GIỮ ANH CHO NGÀY HÔM QUA (feat. RHYMASTIC)  OFFICIAL MUSIC VIDEO.mp3",
+    "startSeconds": 10
+  },
+  "defaultSender": "Thân ái và trân quý,\nBan Chấp hành Đoàn khoa – Liên chi Hội khoa Công nghệ thông tin.",
+  "emailTeaserTemplate": "Tháng năm vẫn luôn lặng lẽ trôi, và hôm nay khi tuổi mới chính thức gõ cửa, chúng mình gửi đến {shortName} một tấm thiệp nhỏ thay cho món quà tinh thần, gói ghém những lời chúc tốt đẹp và sự trân quý từ đại gia đình ITUS. Nhấn nút bên dưới để thổi nến và mở thư nhé!",
+  "letterTemplate": "Tháng năm vẫn luôn lặng lẽ trôi, mang theo những trải nghiệm, những cuộc gặp gỡ và cả những dấu mốc thật đẹp trên hành trình trưởng thành của mỗi người. Và hôm nay, khi tuổi mới chính thức gõ cửa, chúng mình muốn dành đôi lời yêu thương để chúc mừng bạn, một mảnh ghép đặc biệt đã và đang đồng hành cùng đại gia đình ITUS…\n\nCảm ơn bạn vì đã dành một phần thanh xuân của mình để đồng hành cùng ITUS, vì đã mang đến nơi đây những nguồn năng lượng tích cực và những đóng góp đầy tâm huyết. Chính sự hiện diện của bạn đã góp phần tạo nên một đại gia đình ITUS thật nhiều sắc màu, thật nhiều yêu thương và cũng thật đáng nhớ.\n\nNhân dịp đặc biệt này, chúng mình gửi đến bạn một tấm thiệp nhỏ thay cho món quà tinh thần, gói ghém trong đó là những lời chúc tốt đẹp và sự trân quý mà chúng mình muốn dành riêng cho bạn. Mong rằng khi nhìn lại tấm thiệp này, bạn sẽ luôn nhớ rằng trên hành trình trưởng thành của mình, đã có những người ghi nhận những nỗ lực của bạn và âm thầm mong bạn gặp thật nhiều điều tốt đẹp.\n\nBước sang tuổi mới, chúc bạn có đủ bản lĩnh để theo đuổi những ước mơ còn dang dở, đủ kiên định để vững vàng trước những thử thách và đủ dịu dàng với chính mình trong những ngày chưa như ý. Mong rằng bạn sẽ luôn tìm thấy niềm vui trong những điều giản dị, gặp được những người chân thành, đi qua những miền đất mới và viết tiếp hành trình của mình bằng thật nhiều kỷ niệm đẹp.\n\nChúc cho tuổi mới sẽ là một chương thật đẹp trong cuốn sách thanh xuân của bạn, nơi những ước mơ dần thành hình, những nỗ lực được đền đáp và những điều tốt lành luôn đến bên bạn.",
+  "members": [
+    {
+      "id": "xuanhuy",
+      "name": "Xuân Huy",
+      "shortName": "Xuân Huy",
+      "polaroidCaption": "Xuân Huy",
+      "photo": "XuanHuy.png",
+      "candles": 7,
+      "accent": "#0874a8",
+      "accentRed": "#d82020",
+      "dateLabel": "HAPPY BIRTHDAY"
+    }
+  ]
+}

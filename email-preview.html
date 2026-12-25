@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Xem trước &amp; Copy Email Sinh nhật — ITUS</title>
+<link rel="icon" type="image/png" href="assets/itus-logo.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap&subset=vietnamese">
+<style>
+:root{
+  --bg:#e8f5fc;
+  --panel:#ffffff;
+  --ink:#0a3d62;
+  --muted:#456c8a;
+  --border:#b7daef;
+  --accent:#0874a8;
+  --heart:#d82020;
+  --warn-bg:#fff8e1;
+  --warn-border:#f2cf78;
+  --warn-ink:#7a5200;
+  --ok-bg:#e8f8ee;
+  --ok-border:#86d8a6;
+  --ok-ink:#14532d;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  min-height:100vh;
+}
+header{
+  background:var(--panel);
+  border-bottom:1px solid var(--border);
+  padding:18px 20px;
+}
+.wrap{max-width:960px;margin:0 auto}
+.head-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.head-logo{height:38px;width:auto;display:block}
+h1{margin:0;font-size:21px;color:#0e4f8a}
+.sub{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
+.controls{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  gap:12px;
+  margin-top:16px;
+}
+@media (max-width:680px){.controls{grid-template-columns:1fr}}
+label.field{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  font-size:12px;
+  font-weight:700;
+  color:#35567c;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+}
+select,input[type=url]{
+  width:100%;
+  padding:10px 12px;
+  border-radius:10px;
+  border:1.5px solid var(--border);
+  background:#fff;
+  font:14px/1.3 "Be Vietnam Pro",system-ui,sans-serif;
+  color:var(--ink);
+}
+select:focus,input:focus{outline:none;border-color:var(--accent)}
+.actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:14px;
+}
+.btn{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:10px 18px;
+  border-radius:999px;
+  border:1.5px solid var(--border);
+  background:#fff;
+  color:var(--ink);
+  font:600 14px/1 "Be Vietnam Pro",system-ui,sans-serif;
+  cursor:pointer;
+  text-decoration:none;
+  transition:transform .12s, background .15s;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#fff;
+}
+.btn-soft{
+  background:#eff6ff;
+  border-color:#bfdbfe;
+  color:var(--accent);
+}
+.notice{
+  margin-top:14px;
+  padding:11px 14px;
+  border-radius:10px;
+  font-size:13.5px;
+  border:1px solid var(--warn-border);
+  background:var(--warn-bg);
+  color:var(--warn-ink);
+}
+.notice.ok{
+  border-color:var(--ok-border);
+  background:var(--ok-bg);
+  color:var(--ok-ink);
+}
+main{padding:24px 16px 48px}
+.preview-label{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  max-width:700px;
+  margin:0 auto 10px;
+  font-size:13px;
+  color:var(--muted);
+  flex-wrap:wrap;
+  gap:8px;
+}
+.preview-box{
+  max-width:700px;
+  margin:0 auto;
+  background:#e6f2fc;
+  border:1.5px dashed #a9cae8;
+  border-radius:16px;
+  padding:10px;
+  box-shadow:0 12px 30px rgba(14,79,138,.09);
+}
+.toast{
+  position:fixed;
+  bottom:22px;
+  left:50%;
+  transform:translateX(-50%) translateY(16px);
+  background:#0f294a;
+  color:#fff;
+  padding:10px 18px;
+  border-radius:999px;
+  font-size:14px;
+  font-weight:600;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .22s, transform .22s;
+  z-index:50;
+  box-shadow:0 10px 26px rgba(0,0,0,.25);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="head-row">
+      <img id="hdr-logo" class="head-logo" alt="ITUS" hidden>
+      <div>
+        <h1>Thiệp Sinh Nhật ITUS — Xem trước &amp; Copy vào Gmail</h1>
+        <p class="sub">Chọn thành viên, kiểm tra link web, sau đó bấm <strong>Copy thiệp dán vào Gmail</strong> rồi nhấn <code>Ctrl+V</code> trong khung soạn thư.</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <label class="field">Thành viên
+        <select id="member-select"></select>
+      </label>
+      <label class="field">Link web đã host (GitHub Pages / Vercel)
+        <input id="site-url" type="url" placeholder="Ví dụ: https://username.github.io/ITUS-Birthday">
+      </label>
+    </div>
+
+    <div class="actions">
+      <button id="copy-gmail" class="btn btn-primary" type="button">Copy thiệp dán vào Gmail</button>
+      <button id="copy-html" class="btn" type="button">Copy mã HTML</button>
+      <a id="open-card" class="btn btn-soft" href="index.html" target="_blank">Mở trang thổi nến</a>
+      <a id="dl-gif" class="btn" href="#" download>Tải ảnh GIF</a>
+      <a id="dl-logo" class="btn" href="#" download hidden>Tải logo ITUS</a>
+    </div>
+
+    <div id="host-notice" class="notice"></div>
+  </div>
+</header>
+
+<main>
+  <div class="preview-label">
+    <span id="subject-hint">Tiêu đề gợi ý: <strong>Chúc mừng sinh nhật!</strong></span>
+    <span>Khung rộng 600px chuẩn Gmail</span>
+  </div>
+  <div class="preview-box">
+    <div id="email-render"></div>
+  </div>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="members-data.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let data = window.ITUS_BIRTHDAY_DATA || {
+    siteUrl: '',
+    orgName: 'ITUS',
+    logoPath: '',
+    defaultSender: '',
+    emailTeaserTemplate: '',
+    members: []
+  };
+  let current = null;
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  function cleanSiteUrl() {
+    return $('site-url').value.trim().replace(/\/+$/, '');
+  }
+
+  function isHttpsHost(url) {
+    return /^https:\/\/[^/\s]+/i.test(url) && !/localhost|127\.0\.0\.1/i.test(url);
+  }
+
+  function resolveMemberText(member) {
+    const name = member.name || '';
+    const shortName = member.shortName || name;
+    const teaser = member.emailTeaser || String(data.emailTeaserTemplate || '')
+      .replace(/\{name\}/g, name)
+      .replace(/\{shortName\}/g, shortName);
+    const sender = member.from || data.defaultSender || data.orgName || 'ITUS';
+    return {teaser, sender};
+  }
+
+  function buildEmailInnerHtml(member, forCopy = false) {
+    const siteUrl = cleanSiteUrl();
+    const mid = member.id;
+    const name = esc(member.name);
+    const accent = esc(member.accent || '#0874a8');
+    const {teaser, sender} = resolveMemberText(member);
+    const teaserHtml = esc(teaser).replace(/\n/g, '<br>').replace(/\bITUS\b/g, '<strong style="color:#d82020;">ITUS</strong>');
+    const senderHtml = esc(sender).replace(/\n/g, '<br>').replace(/\bITUS\b/g, '<strong style="color:#d82020;">ITUS</strong>');
+
+    const pre = window.ITUS_BIRTHDAY_DATA || {};
+    const localGif = member.gifPath || `assets/${mid}/email-polaroid.gif`;
+    const localLogo = data.logoPath || pre.logoPath || '';
+    const gifSrc = (forCopy && siteUrl) ? `${siteUrl}/assets/${mid}/email-polaroid.gif` : localGif;
+    const logoSrc = (forCopy && siteUrl && localLogo) ? `${siteUrl}/${localLogo}` : localLogo;
+    const cardUrl = siteUrl ? `${siteUrl}/index.html?id=${mid}` : `index.html?id=${mid}`;
+
+    const fallbackRow = siteUrl
+      ? `<tr><td align="center" style="padding:10px 28px 0 28px;font-family:'Segoe UI',Arial,sans-serif;font-size:12px;line-height:18px;color:#5b7491;">Nếu nút không bấm được, bạn mở link này nha: <a href="${esc(cardUrl)}" style="color:${accent};text-decoration:underline;word-break:break-all;">${esc(cardUrl)}</a></td></tr>`
+      : '';
+
+    const logoRow = logoSrc
+      ? `<tr><td align="center" style="padding:12px 24px 24px 24px;"><img src="${esc(logoSrc)}" width="132" alt="ITUS" style="display:block;width:132px;max-width:132px;height:auto;border:0;"></td></tr>`
+      : `<tr><td style="padding:0 0 18px 0;font-size:0;line-height:0;">&nbsp;</td></tr>`;
+    const hdrLogo = logoSrc
+      ? `<img src="${esc(logoSrc)}" width="44" alt="ITUS" style="display:inline-block;width:44px;height:auto;vertical-align:middle;margin-right:10px;border:0;">`
+      : '';
+
+    return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#e8f5fc" style="background-color:#e8f5fc;margin:0;padding:24px 12px;">
+  <tr>
+    <td align="center">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:100%;max-width:600px;background-color:#fffdf8;border:2px dashed #9fcce6;border-radius:16px;overflow:hidden;">
+        <tr>
+          <td style="padding:0;font-size:0;line-height:0;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+              <tr>
+                <td width="42%" height="8" bgcolor="#0874a8" style="background-color:#0874a8;font-size:0;line-height:0;">&nbsp;</td>
+                <td width="16%" height="8" bgcolor="#ffc94a" style="background-color:#ffc94a;font-size:0;line-height:0;">&nbsp;</td>
+                <td width="42%" height="8" bgcolor="#d82020" style="background-color:#d82020;font-size:0;line-height:0;">&nbsp;</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 24px 10px 24px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+              <tr>
+                <td align="left" valign="middle" style="font-family:'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:1.2px;color:#0874a8;text-transform:uppercase;">
+                  ${hdrLogo}<span style="vertical-align:middle;">THƯ CHÚC MỪNG SINH NHẬT</span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:4px 24px 8px 24px;">
+            <a href="${esc(cardUrl)}" target="_blank" style="text-decoration:none;display:block;">
+              <img src="${esc(gifSrc)}" width="552" alt="Thiệp sinh nhật ${name}" style="display:block;width:100%;max-width:552px;height:auto;border:0;border-radius:10px;background-color:#fffbf2;">
+            </a>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:18px 28px 6px 28px;font-family:'Segoe UI',Arial,sans-serif;font-size:26px;line-height:34px;font-weight:700;color:#0a3d62;">
+            Thân chào ${name},
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:6px 34px 22px 34px;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;line-height:24px;color:#1f4b6e;">
+            ${teaserHtml}
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:0 24px 12px 24px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td align="center" bgcolor="#0874a8" style="background-color:#0874a8;border-radius:999px;">
+                  <a href="${esc(cardUrl)}" target="_blank" style="display:inline-block;padding:14px 30px;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;letter-spacing:0.2px;border-radius:999px;">
+                    Mở thiệp &amp; Thổi nến ngay &#8594;
+                  </a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        ${fallbackRow}
+        <tr>
+          <td style="padding:20px 32px 8px 32px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+              <tr>
+                <td style="border-top:1px dashed #9fcce6;font-size:0;line-height:0;">&nbsp;</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:6px 28px 0 28px;font-family:'Segoe UI',Arial,sans-serif;font-size:13px;line-height:21px;color:#0a3d62;">
+            ${senderHtml}
+          </td>
+        </tr>
+        ${logoRow}
+      </table>
+    </td>
+  </tr>
+</table>`;
+  }
+
+  function buildFullEmailDoc(member) {
+    return `<!DOCTYPE html>\n<html lang="vi">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chúc mừng sinh nhật ${esc(member.name)}!</title></head>\n<body style="margin:0;padding:0;background-color:#e6f2fc;">\n${buildEmailInnerHtml(member, true)}\n</body>\n</html>\n`;
+  }
+
+  function updateNotice() {
+    const url = cleanSiteUrl();
+    const box = $('host-notice');
+    const gifPath = current ? (current.gifPath || `assets/${current.id}/email-polaroid.gif`) : 'assets/.../email-polaroid.gif';
+    const logoPath = data.logoPath || (window.ITUS_BIRTHDAY_DATA?.logoPath) || 'assets/itus-logo.png';
+    if (isHttpsHost(url)) {
+      box.className = 'notice ok';
+      box.innerHTML = `Sẵn sàng! Link web, ảnh GIF và logo ITUS đang trỏ tới <strong>${esc(url)}</strong>. Bấm <strong>Copy thiệp dán vào Gmail</strong> rồi nhấn <code>Ctrl+V</code> thẳng vào khung soạn thư nhé.`;
+    } else {
+      box.className = 'notice';
+      box.innerHTML = `<strong>Lưu ý khi gửi Gmail:</strong> Khi dán vào Gmail, ảnh từ máy tính sẽ không tự gửi đi nếu chưa host. Bạn hãy đẩy thư mục này lên <strong>GitHub Pages / Vercel</strong> rồi dán link HTTPS vào ô trên — <em>hoặc</em> sau khi dán vào Gmail, kéo thả file <code>${esc(gifPath)}</code> và <code>${esc(logoPath)}</code> thay vào khung ảnh là gửi được ngay!`;
+    }
+  }
+
+  function render() {
+    if (!current) return;
+    const pre = window.ITUS_BIRTHDAY_DATA || {};
+    const logoSrc = data.logoPath || pre.logoPath || '';
+    if (logoSrc) {
+      $('hdr-logo').src = logoSrc;
+      $('hdr-logo').hidden = false;
+      $('dl-logo').href = logoSrc;
+      $('dl-logo').download = 'itus-logo.png';
+      $('dl-logo').hidden = false;
+    }
+
+    $('email-render').innerHTML = buildEmailInnerHtml(current, false);
+    $('open-card').href = `index.html?id=${encodeURIComponent(current.id)}`;
+    const gifPath = current.gifPath || `assets/${current.id}/email-polaroid.gif`;
+    $('dl-gif').href = gifPath;
+    $('dl-gif').download = `thiep-sinh-nhat-${current.id}.gif`;
+    $('subject-hint').innerHTML = `Tiêu đề gợi ý: <strong>🎂 [ITUS] Chúc mừng sinh nhật ${esc(current.name)}!</strong>`;
+    updateNotice();
+  }
+
+  function populateSelect() {
+    const sel = $('member-select');
+    sel.innerHTML = '';
+    for (const m of data.members || []) {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = `${m.name} (${m.id})`;
+      sel.appendChild(opt);
+    }
+    current = (data.members || [])[0] || null;
+    if (!$('site-url').value && data.siteUrl) {
+      $('site-url').value = data.siteUrl;
+    }
+    render();
+  }
+
+  async function copyRichHtmlForGmail() {
+    if (!current) return;
+    const htmlStr = buildEmailInnerHtml(current, true);
+    const {teaser} = resolveMemberText(current);
+    const plainStr = `Thân chào ${current.name},\n\n${teaser}\n\nMở thiệp & thổi nến: ${cleanSiteUrl() ? cleanSiteUrl() + '/index.html?id=' + current.id : 'index.html?id=' + current.id}`;
+
+    if (navigator.clipboard && window.ClipboardItem) {
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([htmlStr], {type: 'text/html'}),
+            'text/plain': new Blob([plainStr], {type: 'text/plain'})
+          })
+        ]);
+        showToast('Đã copy thiệp! Dán (Ctrl+V) vào Gmail nhé.');
+        return;
+      } catch {}
+    }
+
+    const temp = document.createElement('div');
+    temp.setAttribute('contenteditable', 'true');
+    temp.style.position = 'fixed';
+    temp.style.left = '-9999px';
+    temp.style.top = '0';
+    temp.innerHTML = htmlStr;
+    document.body.appendChild(temp);
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(temp);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      const ok = document.execCommand('copy');
+      sel.removeAllRanges();
+      if (ok) {
+        showToast('Đã copy thiệp! Dán (Ctrl+V) vào Gmail nhé.');
+        return;
+      }
+    } finally {
+      temp.remove();
+    }
+    showToast('Trình duyệt chặn copy tự động — hãy bấm Copy mã HTML hoặc bôi đen thiệp.');
+  }
+
+  async function copyRawHtml() {
+    if (!current) return;
+    const fullDoc = buildFullEmailDoc(current);
+    try {
+      await navigator.clipboard.writeText(fullDoc);
+      showToast('Đã copy mã HTML đầy đủ!');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = fullDoc;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('Đã copy mã HTML đầy đủ!');
+    }
+  }
+
+  $('member-select').onchange = e => {
+    current = (data.members || []).find(m => m.id === e.target.value) || null;
+    render();
+  };
+  $('site-url').oninput = () => updateNotice();
+  $('copy-gmail').onclick = copyRichHtmlForGmail;
+  $('copy-html').onclick = copyRawHtml;
+
+  populateSelect();
+  if (/^https?:/.test(location.protocol)) {
+    fetch('members.json', {cache: 'no-store'})
+      .then(r => r.ok ? r.json() : null)
+      .then(json => {
+        if (json && Array.isArray(json.members)) {
+          const pre = window.ITUS_BIRTHDAY_DATA || {};
+          data = Object.assign({}, json, {logoPath: json.logoPath || pre.logoPath || ''});
+          populateSelect();
+        }
+      })
+      .catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
