@@ -30,7 +30,7 @@ npm run dev
    | `GMAIL_APP_PASSWORD` | mật khẩu ứng dụng ở bước 1 |
    | `CRON_SECRET` | chuỗi ngẫu nhiên từ 16 ký tự |
 
-4. Deploy lại, rồi mở `https://itus-birthday.vercel.app/admin`.
+4. Deploy lại, rồi mở `https://itusbirthday.vercel.app/admin`.
 
 Thư hẹn được gửi trong khoảng 7h đến 8h sáng giờ Việt Nam. Thư lỗi không tự gửi lại: vào trang admin xem lý do rồi bấm **Gửi ngay**.
 
