@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import tempfile
+import traceback
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
@@ -24,7 +25,8 @@ def draw(job: dict) -> dict:
         avatar = art.resize_pixel_crisp(person, 384 if art.is_photo(person) else 420)
     else:  # chỉ đổi tên: giữ người đã vẽ
         person = avatar = Image.open(io.BytesIO(base64.b64decode(job["avatar"]))).convert("RGBA")
-    logo = Image.open(art.LOGO_OUT).convert("RGBA")
+    # Vercel không đưa public/ vào hàm Python nên logo có một bản trong art/
+    logo = Image.open(art.ROOT / "art" / "itus-logo.png").convert("RGBA")
     png = io.BytesIO()
     avatar.save(png, format="PNG", optimize=True)
     with tempfile.TemporaryDirectory() as folder:
@@ -49,8 +51,8 @@ class handler(BaseHTTPRequestHandler):
         try:
             job = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
             result = draw(job)
-        except Exception as error:  # noqa: BLE001
-            print(repr(error), file=sys.stderr)
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
             return self.reply(500, {"error": "draw failed"})
         self.reply(200, result)
 
