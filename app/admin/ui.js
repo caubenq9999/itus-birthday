@@ -107,7 +107,7 @@ function EmailPreview({html}) {
   const frame = useRef(null);
   const draw = () => { if (frame.current?.contentDocument?.body) frame.current.contentDocument.body.innerHTML = html; };
   useEffect(draw, [html]);
-  return <iframe ref={frame} title="Xem trước email" onLoad={draw} srcDoc="<!DOCTYPE html><body style='margin:0'></body>" sandbox="allow-same-origin allow-popups" />;
+  return <iframe ref={frame} title="Xem trước email" onLoad={draw} srcDoc="<!DOCTYPE html><body style='margin:0'></body>" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" />;
 }
 
 export function Board({people, templates, sends, today, wall}) {
