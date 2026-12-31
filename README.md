@@ -4,23 +4,28 @@ Bộ template chúc mừng sinh nhật tái sử dụng của **Đoàn khoa - Li
 
 ---
 
-## Chạy trên máy
+## Dùng chung trên web
+
+Mở https://itusbirthday.vercel.app/admin, tên đăng nhập gõ gì cũng được, mật khẩu là `ADMIN_PASSWORD`. Cả ban dùng chung một danh sách, một mẫu thư và một Gmail gửi: ai thêm người hay gửi thư thì mọi người đều thấy. Hai người cùng bấm gửi cho một người thì chỉ một thư đi.
+
+Đổi mật khẩu (khi có người rời ban): sửa `ADMIN_PASSWORD` trên Vercel rồi deploy lại.
+
+## Chạy trên máy (để sửa code)
 
 ```bash
-npm install      # chỉ lần đầu
+npm install                        # chỉ lần đầu
+pip install -r requirements.txt    # chỉ lần đầu, để vẽ ảnh pixel
 npm run dev
 ```
 
-- Mở http://localhost:3000, mọi thứ nằm ở đây: xem email, xem hai kiểu web, gửi và hẹn ngày. Trên máy không hỏi mật khẩu, bản trên Vercel thì có (tên đăng nhập gõ gì cũng được)
-
-**Gửi ngay** là gửi thư thật. Muốn thư đã hẹn tự gửi thì chép `KV_REST_API_URL` và `KV_REST_API_TOKEN` từ Vercel vào `.env.local`: lịch đặt trên máy sẽ vào chung chỗ với Vercel và Vercel gửi. Chưa có thì lịch chỉ nằm trên máy, đến ngày phải mở trang và bấm **Gửi thư đến hạn**. Chạy test: `npm test`.
+Mở http://localhost:3000, không hỏi mật khẩu. Danh sách lúc này nằm riêng trên máy (`.data/db.json`) và không gửi thư được. Muốn dùng danh sách thật thì chép `KV_REST_API_URL` và `KV_REST_API_TOKEN` từ Vercel vào `.env.local`. Chạy test: `npm test` và `python -m unittest discover test`.
 
 ---
 
 ## Đưa lên Vercel (làm một lần)
 
 1. **Gmail:** bật Xác minh 2 bước cho tài khoản gửi, rồi tạo mật khẩu ứng dụng tại https://myaccount.google.com/apppasswords.
-2. **Nơi lưu lịch:** trong project trên Vercel, vào **Storage**, thêm **Upstash Redis** gói miễn phí và nối vào project. Vercel tự thêm `KV_REST_API_URL` và `KV_REST_API_TOKEN`.
+2. **Kho chung (danh sách, ảnh, lịch gửi):** trong project trên Vercel, vào **Storage**, thêm **Upstash Redis** gói miễn phí và nối vào project. Vercel tự thêm `KV_REST_API_URL` và `KV_REST_API_TOKEN`.
 3. **Settings → Environment Variables**, thêm cho môi trường Production:
 
    | Tên | Giá trị |
@@ -41,32 +46,31 @@ Thư hẹn được gửi trong khoảng 7h đến 8h sáng giờ Việt Nam. Th
 ```text
 public/                 # Những gì người nhận mở được
 ├── index.html          # Tấm thiệp thổi nến (?id=xuanhuy, &style=simple)
-├── members.json        # Lời chúc mẫu và danh sách thành viên (công khai, đừng ghi email vào đây)
+├── members.json        # Lời chúc mẫu và người có sẵn (công khai, đừng ghi email vào đây)
 ├── members-data.js     # Dữ liệu tự sinh
 ├── email-preview.html  # Trang copy tay vào Gmail, chỉ có khi chạy trên máy
 └── assets/<id>/        # avatar-pixel.png, email-polaroid.gif, wall/
 app/admin/              # Trang admin
 app/api/cron/           # Vercel gọi mỗi sáng để gửi thư đến hạn
+app/api/member, image/  # Tên và ảnh của người nhận cho tấm thiệp, email
 app/api/wall/           # Ảnh dán tường từ Google Drive
-lib/                    # Danh sách người, mẫu email, gửi Gmail, lưu lịch, Google Drive
-.data/                  # Email và ngày sinh, chỉ có trên máy
-build_assets.py         # Tạo ảnh, GIF và members-data.js
+api/draw.py             # Vẽ ảnh pixel và GIF (hàm Python trên Vercel)
+art/                    # Font, nón, bộ nhận mặt và tách người
+lib/                    # Danh sách người, mẫu email, gửi Gmail, kho chung, Google Drive
+build_assets.py         # Các hàm vẽ; chạy trực tiếp thì tạo lại ảnh có sẵn và members-data.js
 ```
 
 ---
 
 ## Dùng hằng tháng
 
-Cần Python 3 và `pillow` (`pip install pillow`). Danh sách và mẫu thư chỉ sửa được khi chạy trên máy.
-
-1. Chạy `npm run dev`, mở http://localhost:3000.
+1. Mở trang admin trên web.
 2. **Nhập danh sách:** trong Excel hoặc Google Sheets xếp 4 cột Tên, Email, Ngày sinh (ngày/tháng), Loại (ĐKLCH hoặc CDCH), copy rồi dán vào ô nhập. Trùng email thì cập nhật người cũ.
-3. **ĐKLCH:** bấm vào tên, thêm ảnh. Ảnh chụp tự được tách nền, vẽ lại thành người pixel đội nón rồi đặt vào khung như mẫu Xuân Huy (cần `pip install mediapipe`; nên dùng ảnh một người, thấy từ ngực trở lên); ảnh pixel nền trong suốt được giữ nguyên. CDCH chỉ có bánh, không cần ảnh.
+3. **ĐKLCH:** bấm vào tên, thêm ảnh. Ảnh chụp tự được tách nền, vẽ lại thành người pixel đội nón rồi đặt vào khung như mẫu Xuân Huy (nên dùng ảnh một người, thấy từ ngực trở lên); ảnh pixel nền trong suốt được giữ nguyên. CDCH chỉ có bánh, không cần ảnh.
 4. **Mẫu thư:** mỗi loại một mẫu. `{{tên}}` và `{{ngày sinh}}` tự đổi theo từng người, `{{ảnh}}` là chỗ đặt ảnh trong Nội dung thư. Khung bên phải hiện thư thật của người đang chọn.
-5. **Đưa lên web:** `npx vercel --prod`. Người mới hoặc vừa đổi tên, ảnh, loại mà chưa đưa lên thì thư sẽ bị chặn, không gửi.
-6. Bấm **Hẹn gửi cả tháng**. Thư đã hẹn giữ nguyên nội dung lúc hẹn: sửa mẫu, email hay ngày sinh sau đó thì xóa thư cũ rồi hẹn lại.
+5. Bấm **Hẹn gửi cả tháng**. Thư đã hẹn giữ nguyên nội dung lúc hẹn: sửa mẫu, email hay ngày sinh sau đó thì xóa thư cũ rồi hẹn lại.
 
-Email và ngày sinh nằm trong `.data/people.json`, chỉ có trên máy này, không lên web hay GitHub: nhớ tự sao lưu. Tên, loại và ảnh thì công khai trên web.
+Email và ngày sinh chỉ người có mật khẩu mới xem được. Tên và ảnh pixel thì ai có link thiệp cũng xem được. Ảnh gốc không được lưu lại. Xóa một người thì thiệp đã gửi cho họ không mở được nữa.
 
 ---
 

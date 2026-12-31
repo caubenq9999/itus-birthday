@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState, useTransition} from 'react';
 import {useFormStatus} from 'react-dom';
+import {useRouter} from 'next/navigation';
 import {buildEmail, cardPath, checkTokens, fillTemplate} from '../../lib/email.js';
 import {showBirthday} from '../../lib/names.js';
 import {STYLES, birthdayDate, missing, sentInMonth} from '../../lib/sends.js';
@@ -36,15 +37,20 @@ function useServer() {
   return {run, pending, message};
 }
 
-// Thu ảnh về tối đa 1200px; giữ PNG để không mất nền trong suốt
+// Thu nhỏ ảnh trước khi gửi lên; giữ PNG (nhẹ hơn 900px) chỉ khi ảnh có nền trong suốt
 async function readPhoto(file) {
   const bitmap = await createImageBitmap(file).catch(() => { throw new Error('Không đọc được ảnh này. Thử ảnh JPG hoặc PNG.'); });
-  const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return file.type === 'image/jpeg' ? canvas.toDataURL('image/jpeg', 0.9) : canvas.toDataURL('image/png');
+  const shrink = size => {
+    const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  };
+  const small = shrink(900);
+  const clear = small.getContext('2d').getImageData(0, 0, small.width, small.height).data.some((v, i) => i % 4 === 3 && v < 255);
+  return clear ? small.toDataURL('image/png') : shrink(1200).toDataURL('image/jpeg', 0.9);
 }
 
 function PersonForm({person, server, onSaved, onRemoved}) {
@@ -88,7 +94,7 @@ function PersonForm({person, server, onSaved, onRemoved}) {
         <button className="primary" disabled={pending}>{person ? 'Lưu người này' : 'Thêm người này'}</button>
         {person && (
           <button type="button" disabled={pending} onClick={() => {
-            if (confirm(`Xóa ${person.name} khỏi danh sách và hủy thư đang hẹn?`)) run(() => removeMember(person.id), onRemoved);
+            if (confirm(`Xóa ${person.name} khỏi danh sách và hủy thư đang hẹn? Thiệp đã gửi cho người này cũng sẽ không mở được nữa.`)) run(() => removeMember(person.id), onRemoved);
           }}>Xóa</button>
         )}
       </div>
@@ -104,7 +110,7 @@ function EmailPreview({html}) {
   return <iframe ref={frame} title="Xem trước email" onLoad={draw} srcDoc="<!DOCTYPE html><body style='margin:0'></body>" sandbox="allow-same-origin allow-popups" />;
 }
 
-export function Board({people, templates, sends, today, manual, wall}) {
+export function Board({people, templates, sends, today, wall}) {
   const [month, setMonth] = useState(today.slice(5, 7));
   const [selected, setSelected] = useState(() => (people.find(p => p.birthday.startsWith(today.slice(5, 7))) ?? people[0])?.id ?? '');
   const [draftStyle, setDraftStyle] = useState('fancy');
@@ -112,6 +118,13 @@ export function Board({people, templates, sends, today, manual, wall}) {
   const [rows, setRows] = useState('');
   const [view, setView] = useState('');
   const dialog = useRef(null);
+  const router = useRouter();
+  // Người khác có thể vừa sửa hoặc gửi: quay lại tab này thì tải danh sách mới
+  useEffect(() => {
+    const refresh = () => router.refresh();
+    addEventListener('focus', refresh);
+    return () => removeEventListener('focus', refresh);
+  }, [router]);
   const list = useServer(), edit = useServer(), mailer = useServer(), sender = useServer();
 
   const shown = people.filter(p => !p.birthday || p.birthday.startsWith(month)).sort((a, b) => a.birthday.localeCompare(b.birthday));
@@ -126,7 +139,6 @@ export function Board({people, templates, sends, today, manual, wall}) {
   const mail = buildEmail({}, sample, style, {content, base: ''});
   const lack = person && missing(person);
   const nextDate = person?.birthday ? birthdayDate(person.birthday, today) : '';
-  const already = person && sentInMonth(sends, person.id, today);
 
   const field = key => ({
     name: key,
@@ -139,6 +151,10 @@ export function Board({people, templates, sends, today, manual, wall}) {
     const form = new FormData(e.currentTarget.form);
     form.set('memberId', person.id);
     form.set('mode', mode);
+    const already = sentInMonth(sends, person.id, mode === 'now' ? today : form.get('date'));
+    const ask = `${already ? `${person.name} đã có thư trong tháng đó. ` : ''}${mode === 'now' ? `Gửi thư tới ${person.email} ngay bây giờ?` : 'Vẫn hẹn thêm một thư nữa?'}`;
+    if ((mode === 'now' || already) && !confirm(ask)) return;
+    form.set('again', already ? '1' : '');
     sender.run(() => createSend({}, form));
   };
 
@@ -153,7 +169,7 @@ export function Board({people, templates, sends, today, manual, wall}) {
             </select>
           </label>
           <button type="button" className="primary" disabled={list.pending || dirty} onClick={() => list.run(() => scheduleMonth(month))}>Hẹn gửi cả tháng {Number(month)}</button>
-          {manual && due > 0 && (
+          {due > 0 && (
             <button type="button" disabled={list.pending} onClick={() => { if (confirm(`Gửi ${due} thư đến hạn ngay bây giờ?`)) list.run(sendDueNow); }}>Gửi {due} thư đến hạn</button>
           )}
         </div>
@@ -240,9 +256,7 @@ export function Board({people, templates, sends, today, manual, wall}) {
             <form className="row" key={person.id + nextDate}>
               <label>Ngày gửi <input name="date" type="date" defaultValue={nextDate > today ? nextDate : ''} /></label>
               <button type="button" className="primary" disabled={sender.pending || dirty || Boolean(lack)} onClick={e => send(e, 'later')}>Hẹn gửi</button>
-              <button type="button" disabled={sender.pending || dirty || Boolean(lack)} onClick={e => {
-                if (confirm(`${already ? `${person.name} đã có thư trong tháng này. ` : ''}Gửi thư tới ${person.email} ngay bây giờ?`)) send(e, 'now');
-              }}>Gửi ngay</button>
+              <button type="button" disabled={sender.pending || dirty || Boolean(lack)} onClick={e => send(e, 'now')}>Gửi ngay</button>
             </form>
             {lack && <p className="error">Chưa gửi được: {person.name} {lack}.</p>}
             {sender.message}

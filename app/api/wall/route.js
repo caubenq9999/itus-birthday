@@ -1,11 +1,11 @@
 import {wallPhotos} from '../../../lib/drive.js';
-import {loadConfig} from '../../../lib/people.js';
+import {getPerson} from '../../../lib/people.js';
 
 // ?id=<người> trả danh sách ảnh; thêm &file=<ảnh> trả chính ảnh đó.
 // Ảnh đi vòng qua đây vì link thumbnail của Drive chỉ sống vài giờ.
 export async function GET(request) {
   const params = new URL(request.url).searchParams;
-  const member = loadConfig().members.find(m => m.id === params.get('id'));
+  const member = await getPerson(params.get('id') ?? '');
   if (!member) return new Response('Not found', {status: 404});
   let photos;
   try {

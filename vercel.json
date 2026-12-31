@@ -1,4 +1,7 @@
 {
   "framework": "nextjs",
-  "crons": [{"path": "/api/cron", "schedule": "0 0 * * *"}]
+  "crons": [{"path": "/api/cron", "schedule": "0 0 * * *"}],
+  "functions": {
+    "api/draw.py": {"maxDuration": 60, "excludeFiles": "{public/assets/xuanhuy,node_modules,.next,app,lib,test}/**"}
+  }
 }

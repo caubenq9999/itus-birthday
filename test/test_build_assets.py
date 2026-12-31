@@ -1,13 +1,16 @@
 """python -m unittest discover test"""
+import base64
+import os
 import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "api")]
 from PIL import Image
 
 import build_assets as b
+import draw as endpoint
 
 
 class Avatar(unittest.TestCase):
@@ -22,6 +25,20 @@ class Avatar(unittest.TestCase):
 
     def test_no_person_is_not_cut(self):
         self.assertIsNone(b.cut_out_person(Image.new("RGB", (300, 300), "white")))
+
+    def test_endpoint_draws_then_renames_and_needs_password(self):
+        photo = base64.b64encode((ROOT / "public/assets/xuanhuy/wall/IMG_6216.jpg").read_bytes()).decode()
+        first = endpoint.draw({"name": "Nguyễn Ánh", "photo": photo})
+        again = endpoint.draw({"name": "Đào", "avatar": first["avatar"]})
+        self.assertTrue(base64.b64decode(again["gif"]).startswith(b"GIF8"))
+        self.assertNotEqual(first["gif"], again["gif"])
+        self.assertEqual(first["avatar"], again["avatar"])
+        header = "Basic " + base64.b64encode("draw:mật:khẩu".encode()).decode()
+        os.environ["ADMIN_PASSWORD"] = ""
+        self.assertFalse(endpoint.allowed("Basic " + base64.b64encode(b"draw:").decode()))
+        os.environ["ADMIN_PASSWORD"] = "mật:khẩu"
+        self.assertTrue(endpoint.allowed(header))
+        self.assertFalse(endpoint.allowed(None))
 
 
 if __name__ == "__main__":

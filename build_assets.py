@@ -30,7 +30,7 @@ MEMBERS_DATA_JS = PUBLIC / "members-data.js"
 LOGO_OUT = ASSETS_DIR / "itus-logo.png"
 BGM_OUT = ASSETS_DIR / "bgm.mp3"
 SAMPLE_GIF = ASSETS_DIR / "email-dklch-mau.gif"  # khung mẫu để xem trước khi chưa có ảnh
-HAT_PNG = ROOT / "party-hat.png"  # nón cắt từ tranh Xuân Huy
+HAT_PNG = ROOT / "art" / "party-hat.png"  # nón cắt từ tranh Xuân Huy
 CDCH_GIF = ASSETS_DIR / "email-cdch.gif"  # CDCH dùng chung một ảnh, không có khung
 
 # GIF settings
@@ -59,7 +59,9 @@ CANDLE_COLORS = [
     (216, 32, 32),
 ]
 
+# Font tự do đi kèm để ảnh vẽ trên Vercel và trên máy giống nhau
 FONT_HAND_CANDIDATES = [
+    str(ROOT / "art" / "NotoSans-BoldItalic.ttf"),
     r"C:\Windows\Fonts\segoeuiz.ttf",
     r"C:\Windows\Fonts\segoeuib.ttf",
     r"C:\Windows\Fonts\arialbi.ttf",
@@ -67,6 +69,7 @@ FONT_HAND_CANDIDATES = [
 ]
 
 FONT_STAMP_CANDIDATES = [
+    str(ROOT / "art" / "NotoSans-Bold.ttf"),
     r"C:\Windows\Fonts\segoeuib.ttf",
     r"C:\Windows\Fonts\arialbd.ttf",
     r"C:\Windows\Fonts\tahomabd.ttf",
@@ -109,7 +112,7 @@ def hex_to_rgb(value: str, fallback: tuple[int, int, int] = ITUS_BLUE) -> tuple[
     return fallback
 
 
-def tight_crop_alpha(photo_path: Path, alpha_threshold: int = 32, pad_x: int = 16, pad_top: int = 18, pad_bottom: int = 0) -> Image.Image:
+def tight_crop_alpha(photo_path: Path | io.BytesIO, alpha_threshold: int = 32, pad_x: int = 16, pad_top: int = 18, pad_bottom: int = 0) -> Image.Image:
     im = Image.open(photo_path).convert("RGBA")
     alpha = im.getchannel("A")
     mask = alpha.point(lambda p: 255 if p > alpha_threshold else 0)
@@ -131,26 +134,27 @@ def is_photo(im: Image.Image) -> bool:
 
 def find_face(photo: Image.Image) -> tuple[float, float, float, float] | None:
     """Khuôn mặt to nhất: (x, y, rộng, cao)."""
-    import mediapipe as mp
+    import cv2
     import numpy as np
 
-    for model in (1, 0):  # 1: người đứng xa, 0: ảnh cận mặt
-        with mp.solutions.face_detection.FaceDetection(model_selection=model, min_detection_confidence=0.4) as detector:
-            found = detector.process(np.asarray(photo)).detections
-        if found:
-            box = max((d.location_data.relative_bounding_box for d in found), key=lambda b: b.width * b.height)
-            return box.xmin * photo.width, box.ymin * photo.height, box.width * photo.width, box.height * photo.height
+    for size in (640, 320):  # 320: mặt choán gần hết ảnh
+        small = ImageOps.contain(photo, (size, size))
+        detector = cv2.FaceDetectorYN.create(str(ROOT / "art" / "face.onnx"), "", small.size, 0.6)
+        faces = detector.detect(np.asarray(small)[:, :, ::-1].copy())[1]
+        if faces is not None:
+            x, y, w, h = max(faces, key=lambda f: f[2] * f[3])[:4] * (photo.width / small.width)
+            return float(x), float(y), float(w), float(h)
     return None
 
 
 def cut_out_person(photo: Image.Image) -> Image.Image | None:
     """Tách người khỏi nền. None nếu không thấy ai."""
     import cv2
-    import mediapipe as mp
     import numpy as np
 
-    with mp.solutions.selfie_segmentation.SelfieSegmentation(model_selection=0) as model:
-        mask = (model.process(np.asarray(photo)).segmentation_mask > 0.5).astype("uint8")
+    net = cv2.dnn.readNetFromTFLite(str(ROOT / "art" / "person.tflite"))
+    net.setInput(cv2.dnn.blobFromImage(np.asarray(photo), 1 / 255, (256, 256)))
+    mask = (cv2.resize(net.forward()[0, 0], photo.size) > 0.5).astype("uint8")
     if mask.mean() < 0.05:
         return None
     # Chỉ giữ mảng lớn nhất, bỏ các đốm nền bị nhận nhầm
@@ -247,15 +251,11 @@ def draw_person(photo: Image.Image) -> Image.Image | None:
     return out.crop(out.getbbox())
 
 
-def load_avatar(photo_path: Path) -> Image.Image:
+def load_avatar(photo_path: Path | io.BytesIO) -> Image.Image:
     im = tight_crop_alpha(photo_path)
     if not is_photo(im):
         return im
-    try:
-        person = draw_person(im)
-    except ImportError:
-        print("  ! Chưa cài mediapipe nên không vẽ lại được người: pip install mediapipe")
-        person = None
+    person = draw_person(im)
     if person is not None:
         return person
     # Không tách được người: cắt vừa cửa sổ khung (232x256, lệch lên trên để không mất mặt) rồi gom thành ô pixel và bớt màu

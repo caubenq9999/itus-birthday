@@ -711,7 +711,7 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
     const reqId = (params.get('id') || '').trim().toLowerCase();
     if (reqId) {
       const found = members.find(m => String(m.id || '').toLowerCase() === reqId);
-      if (found) return found;
+      return found || null; // người mới thêm chưa có trong file này, đợi /api/member
     }
     return members[0];
   }
@@ -748,7 +748,7 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
       renderWall(simple ? [] : [...(m.wall || preM?.wall || []), ...driveWall]);
       cfg.avatarPath = simple ? '' : m.avatarPath || preM?.avatarPath || '';
       cfg.avatarDataUri = simple ? '' : m.avatarDataUri || preM?.avatarDataUri || '';
-      cfg.isPhoto = Boolean(preM?.isPhoto);
+      cfg.isPhoto = Boolean(m.isPhoto ?? preM?.isPhoto);
       document.documentElement.classList.toggle('photo', cfg.isPhoto);
     }
 
@@ -1651,9 +1651,9 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
 
   applyConfig(siteConfig, true);
   if (/^https?:/.test(location.protocol)) {
-    fetch('members.json', {cache: 'no-store'})
+    fetch('/api/member?id=' + encodeURIComponent((params.get('id') || cfg.id).trim().toLowerCase()), {cache: 'no-store'})
       .then(r => r.ok ? r.json() : null)
-      .then(json => { if (json && Array.isArray(json.members)) applyConfig(json, true); })
+      .then(json => { if (json?.id) applyConfig({...siteConfig, members: [json]}, true); })
       .catch(() => {})
       .then(() => simple ? null : fetch('/api/wall?id=' + encodeURIComponent(cfg.id)))
       .then(r => r?.ok ? r.json() : null)

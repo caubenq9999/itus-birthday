@@ -7,7 +7,7 @@ import {isAdmin, sameSecret} from '../lib/auth.js';
 import {wallPhotos} from '../lib/drive.js';
 import {buildEmail, checkTokens, fillTemplate} from '../lib/email.js';
 import {parseBirthday} from '../lib/names.js';
-import {importPeople, removePerson, savePerson} from '../lib/people.js';
+import {getPerson, importPeople, listPeople, publicPerson, removePerson, savePerson} from '../lib/people.js';
 import {birthdayDate, checkContent, checkSend, parsePhoto, planMonth, sendDue, sendOne, todayVN} from '../lib/sends.js';
 import {fileStore} from '../lib/store.js';
 
@@ -23,14 +23,14 @@ test('chỉ gửi thư đến hạn, mỗi thư một lần', async () => {
   await Promise.all([sendDue(store, send, '2026-01-02'), sendDue(store, send, '2026-01-02')]);
   await sendDue(store, send, '2026-01-02');
   assert.deepEqual(sent.sort(), ['lo', 'nay']);
-  assert.equal((await store.get('mai')).status, 'scheduled');
+  assert.equal((await store.find('mai')).status, 'scheduled');
 });
 
 test('gửi lỗi thì ghi lại và gửi lại được', async () => {
   const store = tmpStore();
   await store.put(rec('a', '2026-01-01'));
   assert.equal(await sendOne(store, 'a', async () => { throw new Error('SMTP hỏng'); }), 'error');
-  assert.equal((await store.get('a')).error, 'SMTP hỏng');
+  assert.equal((await store.find('a')).error, 'SMTP hỏng');
   assert.equal(await sendOne(store, 'a', async () => {}), 'sent');
   assert.equal(await sendOne(store, 'a', async () => assert.fail('gửi trùng')), 'skipped');
 });
@@ -85,40 +85,52 @@ test('chỉ nhận ảnh PNG, JPEG thật', () => {
   for (const bad of ['data:image/svg+xml;base64,AAAA', 'data:image/jpeg;base64,AAAA', 'https://x.vn/a.png', png + '!']) assert.equal(parsePhoto(bad), null);
 });
 
-test('thêm, sửa, nhập, xóa người; lỗi thì trả lại như cũ; không lộ email', async () => {
-  const home = process.cwd(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'itus-'));
-  fs.mkdirSync(path.join(dir, 'public'));
-  fs.writeFileSync(path.join(dir, 'public', 'members.json'), JSON.stringify({members: [{id: 'minhanh', name: 'Minh Anh', photo: 'cu.png'}]}));
-  process.chdir(dir);
-  const pub = () => fs.readFileSync('public/members.json', 'utf8');
-  const members = () => JSON.parse(pub()).members;
-  const extra = () => JSON.parse(fs.readFileSync('.data/people.json', 'utf8'));
-  const done = async () => {};
+test('thêm, sửa, nhập, xóa người; vẽ lỗi thì không lưu; không lộ email', async () => {
+  const store = tmpStore(), jobs = [];
+  const draw = async job => { jobs.push(job); return {avatar: 'QQ==', gif: 'Qg==', isPhoto: false}; };
   const fail = async () => { throw new Error('thử lỗi, không sao'); };
   const person = {id: '', name: 'Minh Ánh', email: 'anh@x.vn', birthday: '25/12/2004', style: 'fancy', photo: png};
-  try {
-    assert.equal((await savePerson(person, done)).id, 'minhanh2');
-    assert.equal(members()[0].photo, 'cu.png');
-    assert.deepEqual(extra().minhanh2, {email: 'anh@x.vn', birthday: '12-25'});
-    assert.doesNotMatch(pub(), /anh@x\.vn|12-25/);
-    await savePerson({...person, id: 'minhanh', name: 'Đào', email: 'dao@x.vn', photo: ''}, done);
-    assert.deepEqual([members()[0].name, members()[0].photo], ['Đào', 'cu.png']);
+  const added = async () => (await listPeople(store)).filter(p => p.id !== 'xuanhuy');
 
-    const before = [pub(), extra(), fs.readdirSync('photos').length];
-    assert.ok((await savePerson({...person, name: 'Lỗi'}, fail)).error);
-    assert.ok((await importPeople('A\ta@x.vn\t1/2\tCDCH\nB\tb@x.vn\t31/2\tCDCH', done)).error.startsWith('Dòng 2'));
-    assert.ok((await importPeople('A\ta@x.vn\t1/2\tCDCH\nB\tA@x.vn\t1/3\tCDCH', done)).error.startsWith('Dòng 2'));
-    assert.deepEqual([pub(), extra(), fs.readdirSync('photos').length], before);
+  assert.equal((await savePerson(person, {store, draw})).id, 'minhanh');
+  assert.ok((await savePerson(person, {store, draw})).error); // trùng email
+  const twins = await Promise.all([1, 2].map(n => savePerson({...person, email: `sinhdoi${n}@x.vn`, photo: ''}, {store, draw})));
+  assert.deepEqual(twins.map(t => t.id).sort(), ['minhanh2', 'minhanh3']);
+  const saved = await getPerson('minhanh', store);
+  assert.deepEqual([saved.birthday, saved.photo], ['12-25', 'store']);
+  assert.doesNotMatch(JSON.stringify(publicPerson(saved)), /anh@x\.vn|12-25/);
+  assert.match(publicPerson(saved).avatarPath, /^\/api\/image\?id=minhanh&kind=avatar&v=\d+$/);
 
-    const pasted = 'Họ tên\tEmail\tNgày sinh\tLoại\r\nMinh Ánh Mới\tANH@x.vn\t26/12\tcdch\r\nBình\tb@x.vn\t2004-01-05\tĐKLCH\r\n';
-    assert.equal((await importPeople(pasted, done)).ok, 'Đã thêm 1 người, cập nhật 1 người.');
-    assert.deepEqual(members().map(m => [m.id, m.name, m.style]), [['minhanh', 'Đào', 'fancy'], ['minhanh2', 'Minh Ánh Mới', 'simple'], ['binh', 'Bình', 'fancy']]);
-    await removePerson('binh', done);
-    assert.equal(members().length, 2);
-    assert.equal(extra().binh, undefined);
-  } finally {
-    process.chdir(home);
-  }
+  jobs.length = 0;
+  await savePerson({...person, id: 'minhanh', name: 'Đào', photo: ''}, {store, draw});
+  assert.deepEqual(jobs, [{name: 'Đào', photo: undefined, avatar: 'QQ=='}]); // đổi tên thì vẽ lại từ người đã có
+  await savePerson({...person, id: 'minhanh', name: 'Đào', birthday: '1/1', photo: ''}, {store, draw});
+  assert.equal(jobs.length, 1);
+
+  const before = await listPeople(store);
+  assert.ok((await savePerson({...person, name: 'Lỗi', email: 'loi@x.vn'}, {store, draw: fail})).error);
+  assert.ok((await importPeople('A\ta@x.vn\t1/2\tCDCH\nB\tb@x.vn\t31/2\tCDCH', {store, draw})).error.startsWith('Dòng 2'));
+  assert.ok((await importPeople('A\ta@x.vn\t1/2\tCDCH\nB\tA@x.vn\t1/3\tCDCH', {store, draw})).error.startsWith('Dòng 2'));
+  assert.deepEqual(await listPeople(store), before);
+
+  const pasted = 'Họ tên\tEmail\tNgày sinh\tLoại\r\nĐào Mới\tANH@x.vn\t26/12\tcdch\r\nBình\tb@x.vn\t2004-01-05\tĐKLCH\r\n';
+  assert.equal((await importPeople(pasted, {store, draw})).ok, 'Đã thêm 1 người, cập nhật 1 người.');
+  assert.deepEqual((await added()).map(p => [p.id, p.name, p.style]).sort(), [
+    ['binh', 'Bình', 'fancy'], ['minhanh', 'Đào Mới', 'simple'], ['minhanh2', 'Minh Ánh', 'fancy'], ['minhanh3', 'Minh Ánh', 'fancy']]);
+
+  await removePerson('binh', store);
+  await removePerson('xuanhuy', store);
+  assert.equal(await getPerson('binh', store), null);
+  assert.equal(await getPerson('xuanhuy', store), null);
+  assert.equal((await savePerson({...person, name: 'Bình', email: 'b2@x.vn', photo: ''}, {store, draw})).id, 'binh2'); // không dùng lại id cũ
+  assert.ok((await savePerson({...person, id: 'binh'}, {store, draw})).error);
+});
+
+test('hai người cùng gửi cho một người thì chỉ một thư vào được', async () => {
+  const store = tmpStore();
+  const results = await Promise.all([1, 2].map(() => store.addSend(rec('an-2026-12', '2026-12-31'))));
+  assert.deepEqual(results.sort(), [false, true]);
+  assert.equal((await store.list()).length, 1);
 });
 
 test('ảnh Drive: thư mục trùng tên thì dùng riêng, không thì dùng chung', async t => {
