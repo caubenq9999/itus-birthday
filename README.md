@@ -4,73 +4,102 @@ Bộ template chúc mừng sinh nhật tái sử dụng của **Đoàn khoa - Li
 
 ---
 
+## Chạy trên máy
+
+```bash
+npm install      # chỉ lần đầu
+npm run dev
+```
+
+- Mở http://localhost:3000, mọi thứ nằm ở đây: xem email, xem hai kiểu web, gửi và hẹn ngày. Trên máy không hỏi mật khẩu, bản trên Vercel thì có (tên đăng nhập gõ gì cũng được)
+
+**Gửi ngay** là gửi thư thật. Muốn thư đã hẹn tự gửi thì chép `KV_REST_API_URL` và `KV_REST_API_TOKEN` từ Vercel vào `.env.local`: lịch đặt trên máy sẽ vào chung chỗ với Vercel và Vercel gửi. Chưa có thì lịch chỉ nằm trên máy, đến ngày phải mở trang và bấm **Gửi thư đến hạn**. Chạy test: `npm test`.
+
+---
+
+## Đưa lên Vercel (làm một lần)
+
+1. **Gmail:** bật Xác minh 2 bước cho tài khoản gửi, rồi tạo mật khẩu ứng dụng tại https://myaccount.google.com/apppasswords.
+2. **Nơi lưu lịch:** trong project trên Vercel, vào **Storage**, thêm **Upstash Redis** gói miễn phí và nối vào project. Vercel tự thêm `KV_REST_API_URL` và `KV_REST_API_TOKEN`.
+3. **Settings → Environment Variables**, thêm cho môi trường Production:
+
+   | Tên | Giá trị |
+   |---|---|
+   | `ADMIN_PASSWORD` | mật khẩu dài, khó đoán cho trang admin |
+   | `GMAIL_USER` | địa chỉ Gmail dùng để gửi |
+   | `GMAIL_APP_PASSWORD` | mật khẩu ứng dụng ở bước 1 |
+   | `CRON_SECRET` | chuỗi ngẫu nhiên từ 16 ký tự |
+
+4. Deploy lại, rồi mở `https://itus-birthday.vercel.app/admin`.
+
+Thư hẹn được gửi trong khoảng 7h đến 8h sáng giờ Việt Nam. Thư lỗi không tự gửi lại: vào trang admin xem lý do rồi bấm **Gửi ngay**.
+
+---
+
 ## Cấu trúc thư mục
 
 ```text
-ITUS-Birthday/
-├── XuanHuy.png                 # Ảnh pixel gốc (giữ nguyên)
-├── thoi-nen.html               # Trang gốc (giữ nguyên tham khảo)
-├── members.json                # Cấu hình chung, mẫu lời chúc ITUS ({name}, {shortName}) & danh sách thành viên
-├── build_assets.py             # Script tạo logo tối ưu, avatar PNG, GIF Polaroid+Bánh, email HTML & members-data.js
-├── members-data.js             # Dữ liệu tự sinh (chạy mượt cả khi mở trực tiếp file://)
-├── index.html                  # Trang web thổi nến tương tác (?id=xuanhuy)
-├── email-preview.html          # Trang xem trước & Copy 1 chạm vào Gmail
-├── assets/
-│   ├── ITUS_100 miếng.png      # Logo ITUS gốc (giữ nguyên)
-│   ├── itus-logo.png           # Logo ITUS tên file chuẩn URL, đã cắt sát & tối ưu
-│   └── <id>/
-│       ├── avatar-pixel.png    # Ảnh pixel đã cắt gọn & tối ưu dung lượng (hiện trong khung ảnh trên bàn)
-│       ├── wall/               # Ảnh dán trên tường (JPG 480x360)
-│       └── email-polaroid.gif  # Ảnh GIF bầu trời + mây + Polaroid + tem logo ITUS + nến cháy
-└── generated/
-    └── email-<id>.html         # File HTML email độc lập chuẩn Gmail
+public/                 # Những gì người nhận mở được
+├── index.html          # Tấm thiệp thổi nến (?id=xuanhuy, &style=simple)
+├── members.json        # Lời chúc mẫu và danh sách thành viên (công khai, đừng ghi email vào đây)
+├── members-data.js     # Dữ liệu tự sinh
+├── email-preview.html  # Trang copy tay vào Gmail, chỉ có khi chạy trên máy
+└── assets/<id>/        # avatar-pixel.png, email-polaroid.gif, wall/
+app/admin/              # Trang admin
+app/api/cron/           # Vercel gọi mỗi sáng để gửi thư đến hạn
+app/api/wall/           # Ảnh dán tường từ Google Drive
+lib/                    # Danh sách người, mẫu email, gửi Gmail, lưu lịch, Google Drive
+.data/                  # Email và ngày sinh, chỉ có trên máy
+build_assets.py         # Tạo ảnh, GIF và members-data.js
 ```
 
 ---
 
-## Thêm sinh nhật thành viên mới (3 bước)
+## Dùng hằng tháng
 
-1. Thả ảnh pixel nền trong suốt của bạn đó vào thư mục `ITUS-Birthday/` (ví dụ `MinhAnh.png`).
-2. Mở [members.json](members.json), thêm 1 object mới vào mảng `"members"`:
-   ```json
-   {
-     "id": "minhanh",
-     "name": "Nguyễn Minh Anh",
-     "shortName": "Minh Anh",
-     "polaroidCaption": "Minh Anh",
-     "photo": "MinhAnh.png",
-     "candles": 7,
-     "accent": "#0e6eb8",
-     "dateLabel": "HAPPY BIRTHDAY"
-   }
+Cần Python 3 và `pillow` (`pip install pillow`). Danh sách và mẫu thư chỉ sửa được khi chạy trên máy.
+
+1. Chạy `npm run dev`, mở http://localhost:3000.
+2. **Nhập danh sách:** trong Excel hoặc Google Sheets xếp 4 cột Tên, Email, Ngày sinh (ngày/tháng), Loại (ĐKLCH hoặc CDCH), copy rồi dán vào ô nhập. Trùng email thì cập nhật người cũ.
+3. **ĐKLCH:** bấm vào tên, thêm ảnh. Ảnh chụp tự được tách nền, vẽ lại thành người pixel đội nón rồi đặt vào khung như mẫu Xuân Huy (cần `pip install mediapipe`; nên dùng ảnh một người, thấy từ ngực trở lên); ảnh pixel nền trong suốt được giữ nguyên. CDCH chỉ có bánh, không cần ảnh.
+4. **Mẫu thư:** mỗi loại một mẫu. `{{tên}}` và `{{ngày sinh}}` tự đổi theo từng người, `{{ảnh}}` là chỗ đặt ảnh trong Nội dung thư. Khung bên phải hiện thư thật của người đang chọn.
+5. **Đưa lên web:** `npx vercel --prod`. Người mới hoặc vừa đổi tên, ảnh, loại mà chưa đưa lên thì thư sẽ bị chặn, không gửi.
+6. Bấm **Hẹn gửi cả tháng**. Thư đã hẹn giữ nguyên nội dung lúc hẹn: sửa mẫu, email hay ngày sinh sau đó thì xóa thư cũ rồi hẹn lại.
+
+Email và ngày sinh nằm trong `.data/people.json`, chỉ có trên máy này, không lên web hay GitHub: nhớ tự sao lưu. Tên, loại và ảnh thì công khai trên web.
+
+---
+
+## Ảnh dán tường từ Google Drive (ĐKLCH)
+
+Làm một lần:
+
+1. Tạo một thư mục trên Google Drive, chia sẻ **Bất kỳ ai có đường liên kết** ở quyền **Người xem**.
+2. Vào https://console.cloud.google.com, tạo project, bật **Google Drive API**, rồi vào **Credentials → Create credentials → API key**. Giới hạn key chỉ dùng cho Google Drive API.
+3. Thêm vào `.env.local` và vào Environment Variables trên Vercel:
    ```
-   > **Tự động điền lời chúc:** `letterTemplate` và `emailTeaserTemplate` trong `members.json` sẽ tự thay `{name}` và `{shortName}` bằng tên thành viên. Nếu muốn viết riêng cho một bạn đặc biệt, chỉ cần thêm `"wish"`, `"emailTeaser"` hoặc `"from"` vào object của bạn đó để ghi đè!
-   > **Ảnh trên tường (không bắt buộc):** bỏ ảnh JPG 4:3 vào `assets/<id>/wall/` rồi thêm `"wall": [["a1.jpg", "a2.jpg"], ["b.jpg"]]`. Mỗi nhóm là một cảnh; mỗi lần mở trang, tối đa 16 cảnh được chọn ngẫu nhiên, mỗi cảnh một ảnh.
-3. Chạy lệnh tạo ảnh & email (cần Python 3 và thư viện `pillow`):
-   ```bash
-   python build_assets.py
+   DRIVE_API_KEY=...
+   DRIVE_FOLDER=link thư mục
    ```
-   Sau đó mở `email-preview.html` để xem trước!
+
+Sau đó chỉ cần thả ảnh vào thư mục, khoảng 5 phút sau web tự có, không phải deploy lại:
+
+- Ảnh để ngoài dùng chung cho mọi người ĐKLCH.
+- Thư mục con trùng tên người nhận (ví dụ `Minh Anh`) thì chỉ người đó dùng.
+
+Mỗi thư mục đọc tối đa 200 ảnh mới nhất.
+
+---
 
 > **Mẹo chỉnh nhanh trên web:** Mở `index.html?id=xuanhuy&edit=1` (hoặc nhấn `Ctrl+Shift+E`) để hiện khung chỉnh tên, số nến, lời chúc. Khi gửi cho người nhận, bỏ `&edit=1` đi để giữ trọn bất ngờ.
 
 ---
 
-## Host miễn phí trên GitHub Pages (để chạy micro & gửi Gmail đẹp)
+## Dự phòng: copy tay vào Gmail
 
-Micro trên trình duyệt **bắt buộc HTTPS**, và Gmail cần link ảnh HTTPS công khai để hiển thị GIF động & logo ITUS:
-
-1. Tạo 1 repository trên GitHub (ví dụ `ITUS-Birthday`), upload `index.html`, `members.json`, `members-data.js` và thư mục `assets/` (có thể bỏ qua file ảnh gốc nặng).
-2. Vào **Settings → Pages → Build and deployment**: chọn branch `main`, folder `/ (root)` rồi bấm **Save**.
-3. Sau ~1 phút bạn sẽ có link dạng `https://<ten-github>.github.io/ITUS-Birthday`.
-4. Điền link đó vào `"siteUrl"` trong `members.json` rồi chạy lại `python build_assets.py` (hoặc dán thẳng vào ô **Link web đã host** trong `email-preview.html`).
-
----
-
-## Cách Copy & Gửi vào Gmail
-
-1. Mở `email-preview.html` trên trình duyệt.
+1. Chạy `npm run dev`, mở http://localhost:3000/email-preview.html.
 2. Chọn thành viên cần gửi (ví dụ `Xuân Huy (xuanhuy)`).
-3. Kiểm tra ô **Link web đã host** đã hiện thông báo xanh **"Sẵn sàng!"**.
-4. Bấm **Copy thiệp dán vào Gmail** → mở Gmail → Soạn thư mới → nhấn `Ctrl+V`.
-5. Nếu **chưa kịp host ảnh**: sau khi dán vào Gmail, bấm **Tải ảnh GIF** và **Tải logo ITUS** rồi kéo thả `assets/<id>/email-polaroid.gif` và `assets/itus-logo.png` thay vào đúng khung ảnh là gửi được ngay.
+3. Chọn **Kiểu thiệp**: *ĐKLCH* (tường ảnh, hộp quà) hoặc *CDCH* (chỉ bánh và thư, link có thêm `&style=simple`). Bấm **Mở trang thổi nến** để xem thử.
+4. Kiểm tra ô **Link web đã host** đã hiện thông báo xanh **"Sẵn sàng!"**.
+5. Bấm **Copy thiệp dán vào Gmail** → mở Gmail → Soạn thư mới → nhấn `Ctrl+V`.
+6. Nếu **chưa kịp host ảnh**: sau khi dán vào Gmail, bấm **Tải ảnh GIF** và **Tải logo ITUS** rồi kéo thả `public/assets/<id>/email-polaroid.gif` và `public/assets/itus-logo.png` thay vào đúng khung ảnh là gửi được ngay.

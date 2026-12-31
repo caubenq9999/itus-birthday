@@ -1,32 +1,37 @@
 #!/usr/bin/env python3
 """Generate pixel-crisp avatars, optimized ITUS logo, animated Sky + Scrapbook
-Polaroid + Cake GIFs, members-data.js, and Gmail-safe HTML emails from members.json.
+Polaroid + Cake GIFs and members-data.js from members.json.
 
 Usage:
-    python build_assets.py
+    python build_assets.py               # everyone
+    python build_assets.py minhanh       # only redraw these ids
+    python build_assets.py --data        # redraw nobody, only refresh members-data.js
 """
 
 from __future__ import annotations
 
 import base64
-import html
 import io
 import json
 import math
 import re
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parent
-CONFIG_PATH = ROOT / "members.json"
-ASSETS_DIR = ROOT / "assets"
-GENERATED_DIR = ROOT / "generated"
-MEMBERS_DATA_JS = ROOT / "members-data.js"
+PUBLIC = ROOT / "public"
+CONFIG_PATH = PUBLIC / "members.json"
+ASSETS_DIR = PUBLIC / "assets"
+MEMBERS_DATA_JS = PUBLIC / "members-data.js"
 LOGO_OUT = ASSETS_DIR / "itus-logo.png"
 BGM_OUT = ASSETS_DIR / "bgm.mp3"
+SAMPLE_GIF = ASSETS_DIR / "email-dklch-mau.gif"  # khung mẫu để xem trước khi chưa có ảnh
+HAT_PNG = ROOT / "party-hat.png"  # nón cắt từ tranh Xuân Huy
+CDCH_GIF = ASSETS_DIR / "email-cdch.gif"  # CDCH dùng chung một ảnh, không có khung
 
 # GIF settings
 GIF_W, GIF_H = 600, 440
@@ -119,6 +124,155 @@ def tight_crop_alpha(photo_path: Path, alpha_threshold: int = 32, pad_x: int = 1
     return im.crop((cx0, cy0, cx1, cy1))
 
 
+def is_photo(im: Image.Image) -> bool:
+    """Ảnh chụp có nền kín; ảnh pixel của ITUS có nền trong suốt."""
+    return im.getchannel("A").getextrema()[0] == 255
+
+
+def find_face(photo: Image.Image) -> tuple[float, float, float, float] | None:
+    """Khuôn mặt to nhất: (x, y, rộng, cao)."""
+    import mediapipe as mp
+    import numpy as np
+
+    for model in (1, 0):  # 1: người đứng xa, 0: ảnh cận mặt
+        with mp.solutions.face_detection.FaceDetection(model_selection=model, min_detection_confidence=0.4) as detector:
+            found = detector.process(np.asarray(photo)).detections
+        if found:
+            box = max((d.location_data.relative_bounding_box for d in found), key=lambda b: b.width * b.height)
+            return box.xmin * photo.width, box.ymin * photo.height, box.width * photo.width, box.height * photo.height
+    return None
+
+
+def cut_out_person(photo: Image.Image) -> Image.Image | None:
+    """Tách người khỏi nền. None nếu không thấy ai."""
+    import cv2
+    import mediapipe as mp
+    import numpy as np
+
+    with mp.solutions.selfie_segmentation.SelfieSegmentation(model_selection=0) as model:
+        mask = (model.process(np.asarray(photo)).segmentation_mask > 0.5).astype("uint8")
+    if mask.mean() < 0.05:
+        return None
+    # Chỉ giữ mảng lớn nhất, bỏ các đốm nền bị nhận nhầm
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
+    biggest = labels == 1 + stats[1:, cv2.CC_STAT_AREA].argmax()
+    person = photo.copy()
+    person.putalpha(Image.fromarray(biggest.astype("uint8") * 255))
+    return person
+
+
+def paint(rgb: Image.Image) -> Image.Image:
+    """Gom màu thành mảng phẳng và tô nét đậm, giống tranh vẽ."""
+    import cv2
+    import numpy as np
+
+    bgr = np.asarray(rgb)[:, :, ::-1].copy()
+    gray = cv2.cvtColor(cv2.bilateralFilter(bgr, 7, 40, 5), cv2.COLOR_BGR2GRAY).astype("float32")
+    dark = cv2.GaussianBlur(gray, (0, 0), 3.2) - cv2.GaussianBlur(gray, (0, 0), 1.6)
+    line = np.clip((dark - 2.5) / 9, 0, 0.8)[..., None]
+    lab = cv2.cvtColor(cv2.pyrMeanShiftFiltering(bgr, 8, 14), cv2.COLOR_BGR2LAB).astype("float32")
+    lab[..., 0] = 255 * (lab[..., 0] / 255) ** 0.8
+    lab[..., 1:] = 128 + (lab[..., 1:] - 128) * 1.3
+    flat = cv2.cvtColor(np.clip(lab, 0, 255).astype("uint8"), cv2.COLOR_LAB2BGR).astype("float32")
+    return Image.fromarray((flat * (1 - line) + np.array([34, 24, 34]) * line).astype("uint8")[:, :, ::-1])
+
+
+def place_hat(hat: Image.Image, body: Image.Image, face: tuple[float, float, float, float]) -> tuple[int, int]:
+    """Chỗ đội nón: mép phải ở giữa đỉnh đầu, chân nón khuất sau tóc như tranh Xuân Huy."""
+    import numpy as np
+
+    fx, fy, fw, fh = face
+    solid = np.asarray(body) > 0
+    left, right = max(0, int(fx - fw * 0.5)), min(body.width, int(fx + fw * 1.5))
+    # Bắt đầu từ mặt đi lên để không nhầm tay hay người phía sau với đỉnh đầu
+    middle, row = int(min(body.width - 1, max(0, fx + fw / 2))), int(min(body.height - 1, max(0, fy + fh * 0.2)))
+    while row > 0 and solid[row - 1, middle]:
+        row -= 1
+    level = solid[min(body.height - 1, int(row + fh * 0.2))]
+    lo = hi = middle
+    while lo > left and level[lo - 1]:
+        lo -= 1
+    while hi < right - 1 and level[hi + 1]:
+        hi += 1
+    x = max(0, (lo + hi) // 2 - hat.width + 2)
+    shape = np.asarray(hat.getchannel("A")) > 0
+    feet = [(x + i, hat.height - 1 - int(shape[::-1, i].argmax())) for i in range(hat.width // 4, hat.width) if shape[:, i].any()]
+    top = row - hat.height
+    while top < row - hat.height * 0.4 and not all(cx < body.width and top + cy >= 0 and solid[top + cy, cx] for cx, cy in feet):
+        top += 1
+    return x, top
+
+
+def draw_person(photo: Image.Image) -> Image.Image | None:
+    """Ảnh chụp -> người pixel đội nón, vừa đúng cửa sổ khung (218x242). Làm ngay trên máy, không gửi ảnh đi đâu."""
+    photo = photo.convert("RGB")
+    face = find_face(photo)
+    if face:  # lấy một người, từ đầu tới ngang hông
+        x, y, w, h = face
+        photo = photo.crop((
+            max(0, int(x - w * 1.5)), max(0, int(y - h * 1.2)),
+            min(photo.width, int(x + w * 2.5)), min(photo.height, int(y + h * 4)),
+        ))
+        photo = photo.resize((round(photo.width * 800 / photo.height), 800), Image.Resampling.LANCZOS)
+        face = find_face(photo)
+    person = cut_out_person(photo)
+    if person is None:
+        return None
+    box = person.getchannel("A").getbbox()
+    person = person.crop(box)
+    hat = Image.open(HAT_PNG).convert("RGBA")
+    hat_scale = face[2] * 0.62 / hat.width if face else 0
+    scale = min(216 / person.width, 241 / (person.height + hat.height * hat_scale * 0.75))
+    w, h = max(1, round(person.width * scale)), max(1, round(person.height * scale))
+
+    flat = Image.new("RGB", person.size, (128, 128, 128))
+    flat.paste(person, mask=person.getchannel("A"))
+    art = paint(flat.resize((w * 2, h * 2), Image.Resampling.LANCZOS)).resize((w, h), Image.Resampling.BOX)
+    art = art.quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGBA")
+    alpha = person.getchannel("A").resize((w, h), Image.Resampling.BOX).point(lambda v: 255 if v > 127 else 0)
+    art.putalpha(alpha)
+
+    out = Image.new("RGBA", (w + 2, 242), (0, 0, 0, 0))
+    at = (1, 242 - h)
+    body = Image.new("L", out.size)
+    body.paste(alpha, at)
+    if face:
+        hat = hat.resize((max(4, round(hat.width * hat_scale * scale)), max(4, round(hat.height * hat_scale * scale))), Image.Resampling.BOX)
+        hat.putalpha(hat.getchannel("A").point(lambda v: 255 if v > 127 else 0))
+        fx, fy, fw, fh = face
+        x, y = place_hat(hat, body, ((fx - box[0]) * scale + at[0], (fy - box[1]) * scale + at[1], fw * scale, fh * scale))
+        out.paste(hat, (x, y), hat)
+    out.paste((38, 30, 48, 255), mask=body.filter(ImageFilter.MaxFilter(3)))
+    out.alpha_composite(art, at)
+    return out.crop(out.getbbox())
+
+
+def load_avatar(photo_path: Path) -> Image.Image:
+    im = tight_crop_alpha(photo_path)
+    if not is_photo(im):
+        return im
+    try:
+        person = draw_person(im)
+    except ImportError:
+        print("  ! Chưa cài mediapipe nên không vẽ lại được người: pip install mediapipe")
+        person = None
+    if person is not None:
+        return person
+    # Không tách được người: cắt vừa cửa sổ khung (232x256, lệch lên trên để không mất mặt) rồi gom thành ô pixel và bớt màu
+    grid = ImageOps.fit(im.convert("RGB"), (116, 128), Image.Resampling.BOX, centering=(0.5, 0.3))
+    grid = ImageEnhance.Color(ImageOps.autocontrast(grid, cutoff=1)).enhance(1.2)
+    grid = grid.quantize(colors=40, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGBA")
+    return grid.resize((348, 384), Image.Resampling.NEAREST)
+
+
+def sample_avatar() -> Image.Image:
+    im = Image.new("RGBA", (116, 128), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((36, 22, 80, 70), fill=(128, 164, 190, 255))
+    d.rounded_rectangle((14, 78, 102, 170), radius=34, fill=(128, 164, 190, 255))
+    return im
+
+
 def resize_pixel_crisp(im: Image.Image, target_height: int) -> Image.Image:
     w, h = im.size
     scale = target_height / float(h)
@@ -142,7 +296,7 @@ def build_logo(config: dict[str, Any]) -> tuple[Image.Image | None, str, str]:
     logo_rel = (config.get("logo") or "").strip()
     if not logo_rel:
         return None, "", ""
-    logo_path = ROOT / logo_rel
+    logo_path = PUBLIC / logo_rel
     if not logo_path.exists():
         print(f"  ! Warning: logo not found at {logo_path}")
         return None, "", ""
@@ -216,7 +370,7 @@ def build_music(config: dict[str, Any]) -> dict[str, Any]:
     file_rel = str(music.get("file") or "").strip()
     if not file_rel:
         return music
-    src = ROOT / file_rel
+    src = PUBLIC / file_rel
     if not src.exists():
         print(f"  ! Warning: music file not found at {src}")
         return music
@@ -246,26 +400,6 @@ def build_music(config: dict[str, Any]) -> dict[str, Any]:
         print(f"  - [music] {BGM_OUT.relative_to(ROOT)}: {BGM_OUT.stat().st_size / (1024 * 1024):.2f} MB")
     music["file"] = "assets/bgm.mp3"
     return music
-
-
-def resolve_member_texts(config: dict[str, Any], member: dict[str, Any]) -> dict[str, str]:
-    name = str(member["name"]).strip()
-    short_name = str(member.get("shortName") or name).strip()
-    wish_tmpl = str(config.get("letterTemplate") or "")
-    teaser_tmpl = str(config.get("emailTeaserTemplate") or "")
-    wish = str(member.get("wish") or "").strip()
-    if not wish and wish_tmpl:
-        wish = wish_tmpl.format(name=name, shortName=short_name)
-    teaser = str(member.get("emailTeaser") or "").strip()
-    if not teaser and teaser_tmpl:
-        teaser = teaser_tmpl.format(name=name, shortName=short_name)
-    sender = str(member.get("from") or config.get("defaultSender") or config.get("orgName") or "ITUS").strip()
-    return {
-        "shortName": short_name,
-        "wish": wish,
-        "emailTeaser": teaser,
-        "from": sender,
-    }
 
 
 def draw_four_point_star(
@@ -384,8 +518,9 @@ def make_polaroid_card(
         wd.ellipse((bx - br, by - br, bx + br, by + br), fill=bc)
 
     # Fit pixel avatar inside window with generous top margin so party hat is never clipped
-    max_av_w = win_w - 14
-    max_av_h = win_h - 14
+    margin = 0 if is_photo(cropped_avatar) else 14
+    max_av_w = win_w - margin
+    max_av_h = win_h - margin
     aw, ah = cropped_avatar.size
     scale = min(max_av_w / float(aw), max_av_h / float(ah))
     nw = max(1, int(round(aw * scale)))
@@ -625,7 +760,7 @@ def draw_cake_base(
 def build_static_scrapbook(
     config: dict[str, Any],
     member: dict[str, Any],
-    cropped_avatar: Image.Image,
+    cropped_avatar: Image.Image | None,
     logo_cropped: Image.Image | None,
 ) -> tuple[Image.Image, list[tuple[float, float, tuple[int, int, int]]]]:
     base = Image.new("RGBA", (GIF_W, GIF_H), (*CREAM_PAPER, 255))
@@ -635,7 +770,8 @@ def build_static_scrapbook(
     for y in range(118, GIF_H - 12, 26):
         bd.line((18, y, GIF_W - 18, y), fill=(*NOTEBOOK_LINE, 255), width=2)
     # Soft vertical margin rule
-    bd.line((304, 108, 304, GIF_H - 18), fill=(236, 186, 194, 130), width=2)
+    if cropped_avatar is not None:
+        bd.line((304, 108, 304, GIF_H - 18), fill=(236, 186, 194, 130), width=2)
 
     # 2. Bright sky-blue header banner echoing last year's birthday card
     sky_h = 104
@@ -695,25 +831,27 @@ def build_static_scrapbook(
         bd.line(pts, fill=(255, 255, 255, 185), width=2)
 
     # Scrapbook 5-point ITUS blue/red/gold star stickers
-    draw_five_point_star(bd, 326, 146, 13, 5.5, (*ITUS_BLUE, 215), (*INK_BLUE, 90), angle_deg=-12)
-    draw_five_point_star(bd, 352, 166, 8.5, 3.6, (*ITUS_RED, 225), (150, 20, 20, 90), angle_deg=18)
+    if cropped_avatar is not None:
+        draw_five_point_star(bd, 326, 146, 13, 5.5, (*ITUS_BLUE, 215), (*INK_BLUE, 90), angle_deg=-12)
+        draw_five_point_star(bd, 352, 166, 8.5, 3.6, (*ITUS_RED, 225), (150, 20, 20, 90), angle_deg=18)
     draw_five_point_star(bd, 558, 174, 11, 4.8, (*PASTEL_GOLD, 235), (198, 140, 26, 90), angle_deg=14)
     draw_five_point_star(bd, 558, 408, 8.5, 3.8, (*ITUS_BLUE, 215), (*INK_BLUE, 80), angle_deg=-8)
 
-    # Tilted Polaroid card overlapping sky-to-paper horizon
-    polaroid = make_polaroid_card(cropped_avatar, member.get("polaroidCaption") or member["name"], accent_rgb)
-    tilted_pol = polaroid.rotate(3.4, resample=Image.Resampling.BICUBIC, expand=True)
-    shadow_alpha = tilted_pol.getchannel("A").point(lambda a: int(a * 0.25))
-    shadow = Image.new("RGBA", tilted_pol.size, (32, 54, 82, 0))
-    shadow.putalpha(shadow_alpha)
-    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=6))
-    pol_x, pol_y = 20, 44
-    base.alpha_composite(shadow, (pol_x + 6, pol_y + 9))
-    base.alpha_composite(tilted_pol, (pol_x, pol_y))
+    if cropped_avatar is not None:
+        # Tilted Polaroid card overlapping sky-to-paper horizon
+        polaroid = make_polaroid_card(cropped_avatar, member.get("polaroidCaption") or member["name"], accent_rgb)
+        tilted_pol = polaroid.rotate(3.4, resample=Image.Resampling.BICUBIC, expand=True)
+        shadow_alpha = tilted_pol.getchannel("A").point(lambda a: int(a * 0.25))
+        shadow = Image.new("RGBA", tilted_pol.size, (32, 54, 82, 0))
+        shadow.putalpha(shadow_alpha)
+        shadow = shadow.filter(ImageFilter.GaussianBlur(radius=6))
+        pol_x, pol_y = 20, 44
+        base.alpha_composite(shadow, (pol_x + 6, pol_y + 9))
+        base.alpha_composite(tilted_pol, (pol_x, pol_y))
 
-    # Blue/coral translucent washi tape holding Polaroid
-    tape = make_washi_tape(108, 25, PASTEL_BLUE, -4.2)
-    base.alpha_composite(tape, (pol_x + (tilted_pol.width - tape.width) // 2 - 4, pol_y - 2))
+        # Blue/coral translucent washi tape holding Polaroid
+        tape = make_washi_tape(108, 25, PASTEL_BLUE, -4.2)
+        base.alpha_composite(tape, (pol_x + (tilted_pol.width - tape.width) // 2 - 4, pol_y - 2))
 
     # Top-right Postage Stamp with the REAL ITUS heart+house logo
     stamp = make_itus_postage_stamp(
@@ -735,7 +873,21 @@ def build_static_scrapbook(
     f_tag = load_font(FONT_HAND_CANDIDATES, 20)
     tag_text = "Ước một điều đi!"
     bt = bd.textbbox((0, 0), tag_text, font=f_tag)
-    bd.text((452 - (bt[2] - bt[0]) // 2 - bt[0], 162 - bt[1]), tag_text, fill=(*INK_BLUE, 245), font=f_tag)
+    tag_x, tag_y = (452, 162) if cropped_avatar is not None else (300, 136)
+    bd.text((tag_x - (bt[2] - bt[0]) // 2 - bt[0], tag_y - bt[1]), tag_text, fill=(*INK_BLUE, 245), font=f_tag)
+
+    num_candles = int(member.get("candles", 5))
+    if cropped_avatar is None:
+        # CDCH: chỉ có bánh, đặt giữa và phóng to
+        k, cx, plate_y = 1.2, 300, 384
+        layer = Image.new("RGBA", (GIF_W, GIF_H), (0, 0, 0, 0))
+        candles = draw_cake_base(layer, cx=cx, plate_y=plate_y, num_candles=num_candles, logo_cropped=logo_cropped)
+        size = (round(GIF_W * k), round(GIF_H * k))
+        off_x, off_y = round(cx * (k - 1)), round(plate_y * (k - 1))
+        base.alpha_composite(layer.resize(size, Image.Resampling.LANCZOS).crop((off_x, off_y, off_x + GIF_W, off_y + GIF_H)))
+        for x, y, r, color in [(96, 220, 13, ITUS_BLUE), (150, 300, 9, ITUS_RED), (74, 352, 11, PASTEL_GOLD), (478, 262, 9, ITUS_RED), (512, 336, 12, PASTEL_GOLD)]:
+            draw_five_point_star(bd, x, y, r, r * 0.43, (*color, 225), (*INK_BLUE, 80), angle_deg=-12)
+        return base, [(x * k - off_x, y * k - off_y, color) for x, y, color in candles]
 
     # Subtle curved arrow toward left candles (clear of flames)
     bd.arc((362, 186, 398, 224), 115, 255, fill=(*accent_rgb, 195), width=2)
@@ -743,14 +895,14 @@ def build_static_scrapbook(
     bd.line((374, 223, 376, 214), fill=(*accent_rgb, 195), width=2)
 
     # 2-tier ITUS Blue & Cream Cake on bottom-right with mini ITUS medallion
-    candles = draw_cake_base(base, cx=450, plate_y=372, num_candles=int(member.get("candles", 5)), logo_cropped=logo_cropped)
+    candles = draw_cake_base(base, cx=450, plate_y=372, num_candles=num_candles, logo_cropped=logo_cropped)
     return base, candles
 
 
 def generate_animated_gif(
     config: dict[str, Any],
     member: dict[str, Any],
-    cropped_avatar: Image.Image,
+    cropped_avatar: Image.Image | None,
     logo_cropped: Image.Image | None,
     out_path: Path,
 ) -> None:
@@ -763,6 +915,9 @@ def generate_animated_gif(
         (46, 128, 6.5, PASTEL_GOLD, 0.9),
         (296, 118, 7, PASTEL_PINK, 3.2),
     ]
+
+    if cropped_avatar is None:
+        sparkle_spots = [s for s in sparkle_spots if not 180 < s[0] < 420]
 
     frames: list[Image.Image] = []
     for f_idx in range(GIF_FRAMES):
@@ -840,185 +995,47 @@ def generate_animated_gif(
     )
 
 
-def render_email_html(config: dict[str, Any], member: dict[str, Any], has_logo: bool) -> str:
-    site_url = (config.get("siteUrl") or "").strip().rstrip("/")
-    member_id = member["id"]
-    name = html.escape(member["name"])
-    sender_html = re.sub(r"\bITUS\b", '<strong style="color:#d82020;">ITUS</strong>', html.escape(member["from"]).replace("\n", "<br>"))
-    teaser_html = re.sub(r"\bITUS\b", '<strong style="color:#d82020;">ITUS</strong>', html.escape(member["emailTeaser"]).replace("\n", "<br>"))
-    accent = html.escape(member.get("accent") or "#0e6eb8")
-
-    if site_url:
-        gif_src = f"{site_url}/assets/{member_id}/email-polaroid.gif"
-        logo_src = f"{site_url}/assets/itus-logo.png"
-        card_url = f"{site_url}/index.html?id={member_id}"
-        fallback_row = (
-            f'<tr><td align="center" style="padding:10px 28px 0 28px;font-family:\'Segoe UI\',Arial,sans-serif;'
-            f'font-size:12px;line-height:18px;color:#5b7491;">'
-            f'Nếu nút không bấm được, bạn mở link này nha: '
-            f'<a href="{html.escape(card_url)}" style="color:{accent};text-decoration:underline;word-break:break-all;">'
-            f'{html.escape(card_url)}</a></td></tr>'
-        )
-    else:
-        gif_src = f"../assets/{member_id}/email-polaroid.gif"
-        logo_src = "../assets/itus-logo.png"
-        card_url = f"../index.html?id={member_id}"
-        fallback_row = ""
-
-    logo_row = (
-        f'<tr><td align="center" style="padding:12px 24px 24px 24px;">'
-        f'<img src="{html.escape(logo_src)}" width="132" alt="ITUS" style="display:block;width:132px;max-width:132px;height:auto;border:0;">'
-        f'</td></tr>'
-        if has_logo
-        else '<tr><td style="padding:0 0 18px 0;font-size:0;line-height:0;">&nbsp;</td></tr>'
-    )
-    hdr_logo = (
-        f'<img src="{html.escape(logo_src)}" width="44" alt="ITUS" style="display:inline-block;width:44px;height:auto;vertical-align:middle;margin-right:10px;border:0;">'
-        if has_logo
-        else ""
-    )
-
-    return f"""<!DOCTYPE html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chúc mừng sinh nhật {name}!</title>
-</head>
-<body style="margin:0;padding:0;background-color:#e8f5fc;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#e8f5fc" style="background-color:#e8f5fc;margin:0;padding:24px 12px;">
-  <tr>
-    <td align="center">
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:100%;max-width:600px;background-color:#fffdf8;border:2px dashed #9fcce6;border-radius:16px;overflow:hidden;">
-        <tr>
-          <td style="padding:0;font-size:0;line-height:0;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-              <tr>
-                <td width="42%" height="8" bgcolor="#0874a8" style="background-color:#0874a8;font-size:0;line-height:0;">&nbsp;</td>
-                <td width="16%" height="8" bgcolor="#ffc94a" style="background-color:#ffc94a;font-size:0;line-height:0;">&nbsp;</td>
-                <td width="42%" height="8" bgcolor="#d82020" style="background-color:#d82020;font-size:0;line-height:0;">&nbsp;</td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:16px 24px 10px 24px;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-              <tr>
-                <td align="left" valign="middle" style="font-family:'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:1.2px;color:#0874a8;text-transform:uppercase;">
-                  {hdr_logo}<span style="vertical-align:middle;">THƯ CHÚC MỪNG SINH NHẬT</span>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <td align="center" style="padding:4px 24px 8px 24px;">
-            <a href="{html.escape(card_url)}" target="_blank" style="text-decoration:none;display:block;">
-              <img src="{html.escape(gif_src)}" width="552" alt="Thiệp sinh nhật {name}" style="display:block;width:100%;max-width:552px;height:auto;border:0;border-radius:10px;background-color:#fffbf2;">
-            </a>
-          </td>
-        </tr>
-        <tr>
-          <td align="center" style="padding:18px 28px 6px 28px;font-family:'Segoe UI',Arial,sans-serif;font-size:26px;line-height:34px;font-weight:700;color:#0a3d62;">
-            Thân chào {name},
-          </td>
-        </tr>
-        <tr>
-          <td align="center" style="padding:6px 34px 22px 34px;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;line-height:24px;color:#1f4b6e;">
-            {teaser_html}
-          </td>
-        </tr>
-        <tr>
-          <td align="center" style="padding:0 24px 12px 24px;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-              <tr>
-                <td align="center" bgcolor="#0874a8" style="background-color:#0874a8;border-radius:999px;">
-                  <a href="{html.escape(card_url)}" target="_blank" style="display:inline-block;padding:14px 30px;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;letter-spacing:0.2px;border-radius:999px;">
-                    Mở thiệp &amp; Thổi nến ngay &#8594;
-                  </a>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        {fallback_row}
-        <tr>
-          <td style="padding:20px 32px 8px 32px;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-              <tr>
-                <td style="border-top:1px dashed #9fcce6;font-size:0;line-height:0;">&nbsp;</td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <td align="center" style="padding:6px 28px 0 28px;font-family:'Segoe UI',Arial,sans-serif;font-size:13px;line-height:21px;color:#0a3d62;">
-            {sender_html}
-          </td>
-        </tr>
-        {logo_row}
-      </table>
-    </td>
-  </tr>
-</table>
-</body>
-</html>
-"""
-
-
 def main() -> None:
     if not CONFIG_PATH.exists():
         raise SystemExit(f"Missing {CONFIG_PATH}")
 
     config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     members = config.get("members", [])
-    if not members:
-        raise SystemExit("members.json has no entries in 'members'.")
 
-    GENERATED_DIR.mkdir(parents=True, exist_ok=True)
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
 
-    print(f"Building ITUS birthday assets for {len(members)} member(s)...")
+    only = set(sys.argv[1:])
     logo_cropped, logo_path, logo_data_uri = build_logo(config)
     resolved_music = build_music(config)
+    if not only or not CDCH_GIF.exists():
+        generate_animated_gif(config, {}, None, logo_cropped, CDCH_GIF)
+    if not only or not SAMPLE_GIF.exists():
+        generate_animated_gif(config, {"name": "Tên người nhận"}, sample_avatar(), logo_cropped, SAMPLE_GIF)
 
     enriched_members: list[dict[str, Any]] = []
-    for raw_member in members:
-        member = dict(raw_member)
-        member.update(resolve_member_texts(config, member))
+    for member in members:
         mid = str(member["id"]).strip()
+        if not member.get("photo"):
+            enriched_members.append({**member, "gifPath": "assets/email-cdch.gif"})
+            continue
         photo_path = ROOT / member["photo"]
-        if not photo_path.exists():
-            raise FileNotFoundError(f"Photo not found for '{mid}': {photo_path}")
-
-        member_asset_dir = ASSETS_DIR / mid
-        member_asset_dir.mkdir(parents=True, exist_ok=True)
-
-        cropped = tight_crop_alpha(photo_path, alpha_threshold=32, pad_x=16, pad_top=18, pad_bottom=0)
-        avatar_420 = resize_pixel_crisp(cropped, target_height=420)
-        avatar_out = member_asset_dir / "avatar-pixel.png"
-        avatar_420.save(avatar_out, format="PNG", optimize=True)
-
-        avatar_320 = resize_pixel_crisp(cropped, target_height=320)
-        avatar_data_uri = image_to_data_uri(avatar_320)
-
-        gif_out = member_asset_dir / "email-polaroid.gif"
-        generate_animated_gif(config, member, cropped, logo_cropped, gif_out)
-
-        email_html = render_email_html(config, member, has_logo=bool(logo_path))
-        email_out = GENERATED_DIR / f"email-{mid}.html"
-        email_out.write_text(email_html, encoding="utf-8")
-
-        member["avatarPath"] = f"assets/{mid}/avatar-pixel.png"
-        member["gifPath"] = f"assets/{mid}/email-polaroid.gif"
-        member["emailPath"] = f"generated/email-{mid}.html"
-        member["avatarDataUri"] = avatar_data_uri
-        enriched_members.append(member)
-
-        av_kb = avatar_out.stat().st_size / 1024
-        gif_kb = gif_out.stat().st_size / 1024
-        print(f"  - [{mid}] avatar-pixel.png: {av_kb:.1f} KB ({avatar_420.size[0]}x{avatar_420.size[1]}) | email-polaroid.gif: {gif_kb:.1f} KB ({GIF_W}x{GIF_H}, {GIF_FRAMES} frames) | generated/email-{mid}.html")
+        avatar_out = ASSETS_DIR / mid / "avatar-pixel.png"
+        gif_out = ASSETS_DIR / mid / "email-polaroid.gif"
+        if not only or mid in only or not (avatar_out.exists() and gif_out.exists()):
+            if not photo_path.exists():
+                raise FileNotFoundError(f"Photo not found for '{mid}': {photo_path}")
+            cropped = load_avatar(photo_path)
+            avatar_out.parent.mkdir(parents=True, exist_ok=True)
+            resize_pixel_crisp(cropped, 384 if is_photo(cropped) else 420).save(avatar_out, format="PNG", optimize=True)
+            generate_animated_gif(config, member, cropped, logo_cropped, gif_out)
+            print(f"  - [{mid}] avatar-pixel.png, email-polaroid.gif: {gif_out.stat().st_size / 1024:.1f} KB")
+        with Image.open(avatar_out) as avatar:
+            enriched_members.append({
+                **member,
+                "avatarPath": f"assets/{mid}/avatar-pixel.png",
+                "gifPath": f"assets/{mid}/email-polaroid.gif",
+                "isPhoto": is_photo(avatar.convert("RGBA")),
+            })
 
     js_payload = {
         "siteUrl": config.get("siteUrl", ""),

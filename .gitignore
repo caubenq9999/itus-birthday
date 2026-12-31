@@ -6,3 +6,6 @@ Thumbs.db
 .impeccable/
 .vercel
 .env*
+node_modules/
+.next/
+.data/

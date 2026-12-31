@@ -56,7 +56,14 @@ svg [hidden]{display:none}
 /* Khung + bánh + quà nằm giữa trên màn hình rộng; màn hình hẹp chỉ có khung + bánh */
 @media(min-width:1000px){#things{transform:translateX(-82px)}}
 @media(max-width:999px){#gift{display:none}}
+/* Kiểu CDCH (?style=simple): chỉ bánh và thư trên nền trơn, không tường, bàn, đèn */
+.simple main{background:var(--bg)}
+.simple #sw,.simple #gift,.simple #frame,.simple #cake>rect,.simple #ban>rect,.simple #ban>path,.simple #things>path{display:none}
+.simple #plate-shadow{fill:#2c071c}
+.simple #things{transform:translateX(-100px)}
 #pol-img{image-rendering:pixelated}
+/* Ảnh chụp đã chuyển pixel: lấp đầy khung vì không có nền trong suốt */
+.photo .letter-pin-win img,.photo #photo-box.is-desk #photo-img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
 #pol-cap{font:700 25px "Patrick Hand","Segoe Print",cursive;fill:#3b2030;text-anchor:middle}
 #frame.cheer #frame-in{animation:cheer .65s ease-in-out 3;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes cheer{35%{transform:translateY(-16px) rotate(4deg)}70%{transform:translateY(-5px) rotate(-3deg)}}
@@ -86,7 +93,7 @@ svg [hidden]{display:none}
   background:var(--accent);
 }
 
-@media(max-width:600px){.top-pill{align-self:flex-start;max-width:calc(100% - 86px);margin-bottom:40px;font-size:10.5px;letter-spacing:0}}
+@media(max-width:600px){.top-pill{align-self:flex-start;max-width:calc(100% - 86px);margin-bottom:40px;font-size:10.5px;letter-spacing:0}.simple .top-pill{align-self:center;max-width:100%}}
 
 /* Controls */
 #act{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:clamp(4px,1.2vh,14px)}
@@ -469,7 +476,7 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
 <path d="M150 14H194V58Z" fill="#fff" opacity=".28"/>
 </g></g>
 <g transform="translate(188 251) scale(.74)">
-<ellipse cx="350" cy="466" rx="290" ry="28" fill="#7a3c1e"/>
+<ellipse id="plate-shadow" cx="350" cy="466" rx="290" ry="28" fill="#7a3c1e"/>
 <ellipse cx="340" cy="446" rx="272" ry="36" fill="#c98a3a"/><ellipse cx="340" cy="438" rx="272" ry="36" fill="#ffd98a"/><ellipse cx="340" cy="438" rx="246" ry="29" fill="#e5ad58"/>
 <path d="M130 310V424A210 32 0 0 0 550 424V310Z" fill="url(#side)"/>
 <path d="M130 372A210 32 0 0 0 550 372V384A210 32 0 0 1 130 384Z" fill="#fff3e6" opacity=".8"/>
@@ -603,6 +610,12 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
   const $ = id => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const params = new URLSearchParams(location.search);
+  const simple = params.get('style') === 'simple';
+  if (simple) {
+    document.documentElement.classList.add('simple');
+    $('cake').setAttribute('aria-label', 'Bánh sinh nhật có nến đang cháy');
+    $('cake').setAttribute('viewBox', '110 262 460 318'); // cắt sát cái bánh để phóng to
+  }
 
   const DEFAULT_MUSIC = {title: 'Happy Birthday (piano)', file: 'assets/bgm.mp3'};
   let siteConfig = window.ITUS_BIRTHDAY_DATA || {
@@ -655,6 +668,8 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
   let wallItems = [];
   let allWallPhotos = [];
   let memBuiltKey = '', memPaused = false, memOpening = false, memTimer = 0, memBuildTimer = 0, burstTimer = 0, lastMemFocus = null;
+  let driveWall = []; // ảnh từ Google Drive, xem app/api/wall
+  const wallSrc = file => file.startsWith('/api/') ? file : `assets/${encodeURIComponent(cfg.id)}/wall/${encodeURIComponent(file)}`;
   // Mỗi dòng của "wall" là một cảnh; mỗi cảnh chỉ góp một ảnh để tường không có hai tấm gần giống nhau.
   function renderWall(scenes) {
     const key = cfg.id + JSON.stringify(scenes);
@@ -669,7 +684,7 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
       }
     }
     allWallPhotos = interleaved.map((file, i) => ({
-      src: `assets/${encodeURIComponent(cfg.id)}/wall/${encodeURIComponent(file)}`,
+      src: wallSrc(file),
       tape: colors[i % 4]
     }));
     memBuiltKey = '';
@@ -677,7 +692,7 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
 
     const picks = shuffle(cleanScenes.map(s => s[Math.floor(Math.random() * s.length)]));
     wallItems = SPOTS.slice(0, picks.length).map((_, i) => ({
-      src: `assets/${encodeURIComponent(cfg.id)}/wall/${encodeURIComponent(picks[i])}`,
+      src: wallSrc(picks[i]),
       tape: colors[i % 4]
     }));
     $('wall').innerHTML = SPOTS.slice(0, picks.length).map(([x, y, deg], i) =>
@@ -730,9 +745,11 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
       cfg.num = Math.max(1, Math.min(20, Number(m.candles) || 7));
       cfg.accent = m.accent || '#0e6eb8';
       const preM = (pre.members || []).find(x => x.id === m.id);
-      renderWall(m.wall || preM?.wall || []);
-      cfg.avatarPath = m.avatarPath || preM?.avatarPath || '';
-      cfg.avatarDataUri = m.avatarDataUri || preM?.avatarDataUri || '';
+      renderWall(simple ? [] : [...(m.wall || preM?.wall || []), ...driveWall]);
+      cfg.avatarPath = simple ? '' : m.avatarPath || preM?.avatarPath || '';
+      cfg.avatarDataUri = simple ? '' : m.avatarDataUri || preM?.avatarDataUri || '';
+      cfg.isPhoto = Boolean(preM?.isPhoto);
+      document.documentElement.classList.toggle('photo', cfg.isPhoto);
     }
 
     if (mergeFromUrl) {
@@ -770,6 +787,9 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
     const capText = (cfg.cap || cfg.who || '').trim();
     if (src) {
       $('pol-img').setAttribute('href', src);
+      if (cfg.isPhoto) {
+        for (const [k, v] of Object.entries({x: 26, y: 26, width: 156, height: 204, preserveAspectRatio: 'xMidYMid slice'})) $('pol-img').setAttribute(k, v);
+      }
       $('pin-img').alt = cfg.who ? `Ảnh pixel của ${cfg.who}` : 'Ảnh sinh nhật';
       $('pol-cap').textContent = capText;
       frame.setAttribute('aria-label', capText ? `Xem rõ ảnh để bàn của ${capText}` : 'Xem rõ ảnh để bàn');
@@ -1452,7 +1472,9 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
         g.shadowColor = 'transparent';
         g.fillStyle = '#d8ecfc';
         g.fillRect(-84, -104, 168, 184);
-        const sc = Math.min(158 / avatarImg.width, 174 / avatarImg.height);
+        const sc = cfg.isPhoto
+          ? Math.min(168 / avatarImg.width, 184 / avatarImg.height)
+          : Math.min(158 / avatarImg.width, 174 / avatarImg.height);
         const iw = avatarImg.width * sc, ih = avatarImg.height * sc;
         g.imageSmoothingEnabled = false;
         g.drawImage(avatarImg, -iw / 2, -104 + 184 - ih, iw, ih);
@@ -1632,6 +1654,14 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
     fetch('members.json', {cache: 'no-store'})
       .then(r => r.ok ? r.json() : null)
       .then(json => { if (json && Array.isArray(json.members)) applyConfig(json, true); })
+      .catch(() => {})
+      .then(() => simple ? null : fetch('/api/wall?id=' + encodeURIComponent(cfg.id)))
+      .then(r => r?.ok ? r.json() : null)
+      .then(json => {
+        if (!json?.photos.length) return;
+        driveWall = json.photos.map(p => [p]);
+        renderWall([...(pickMember(siteConfig)?.wall || []), ...driveWall]);
+      })
       .catch(() => {});
   }
   requestAnimationFrame(tick);

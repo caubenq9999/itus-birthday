@@ -42,7 +42,7 @@ h1{margin:0;font-size:21px;color:#0e4f8a}
 .sub{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
 .controls{
   display:grid;
-  grid-template-columns:220px 1fr;
+  grid-template-columns:220px 220px 1fr;
   gap:12px;
   margin-top:16px;
 }
@@ -160,13 +160,19 @@ main{padding:24px 16px 48px}
       <img id="hdr-logo" class="head-logo" alt="ITUS" hidden>
       <div>
         <h1>Thiệp Sinh Nhật ITUS — Xem trước &amp; Copy vào Gmail</h1>
-        <p class="sub">Chọn thành viên, kiểm tra link web, sau đó bấm <strong>Copy thiệp dán vào Gmail</strong> rồi nhấn <code>Ctrl+V</code> trong khung soạn thư.</p>
+        <p class="sub">Chọn thành viên và kiểu thiệp, kiểm tra link web, sau đó bấm <strong>Copy thiệp dán vào Gmail</strong> rồi nhấn <code>Ctrl+V</code> trong khung soạn thư.</p>
       </div>
     </div>
 
     <div class="controls">
       <label class="field">Thành viên
         <select id="member-select"></select>
+      </label>
+      <label class="field">Kiểu thiệp
+        <select id="style-select">
+          <option value="">ĐKLCH (tường ảnh, hộp quà)</option>
+          <option value="simple">CDCH (bánh và thư)</option>
+        </select>
       </label>
       <label class="field">Link web đã host (GitHub Pages / Vercel)
         <input id="site-url" type="url" placeholder="Ví dụ: https://username.github.io/ITUS-Birthday">
@@ -235,6 +241,11 @@ main{padding:24px 16px 48px}
     return /^https:\/\/[^/\s]+/i.test(url) && !/localhost|127\.0\.0\.1/i.test(url);
   }
 
+  function cardPath(member) {
+    const style = $('style-select').value;
+    return `index.html?id=${encodeURIComponent(member.id)}${style ? `&style=${style}` : ''}`;
+  }
+
   function resolveMemberText(member) {
     const name = member.name || '';
     const shortName = member.shortName || name;
@@ -257,9 +268,9 @@ main{padding:24px 16px 48px}
     const pre = window.ITUS_BIRTHDAY_DATA || {};
     const localGif = member.gifPath || `assets/${mid}/email-polaroid.gif`;
     const localLogo = data.logoPath || pre.logoPath || '';
-    const gifSrc = (forCopy && siteUrl) ? `${siteUrl}/assets/${mid}/email-polaroid.gif` : localGif;
+    const gifSrc = (forCopy && siteUrl) ? `${siteUrl}/${localGif}` : localGif;
     const logoSrc = (forCopy && siteUrl && localLogo) ? `${siteUrl}/${localLogo}` : localLogo;
-    const cardUrl = siteUrl ? `${siteUrl}/index.html?id=${mid}` : `index.html?id=${mid}`;
+    const cardUrl = siteUrl ? `${siteUrl}/${cardPath(member)}` : cardPath(member);
 
     const fallbackRow = siteUrl
       ? `<tr><td align="center" style="padding:10px 28px 0 28px;font-family:'Segoe UI',Arial,sans-serif;font-size:12px;line-height:18px;color:#5b7491;">Nếu nút không bấm được, bạn mở link này nha: <a href="${esc(cardUrl)}" style="color:${accent};text-decoration:underline;word-break:break-all;">${esc(cardUrl)}</a></td></tr>`
@@ -381,7 +392,7 @@ main{padding:24px 16px 48px}
     }
 
     $('email-render').innerHTML = buildEmailInnerHtml(current, false);
-    $('open-card').href = `index.html?id=${encodeURIComponent(current.id)}`;
+    $('open-card').href = cardPath(current);
     const gifPath = current.gifPath || `assets/${current.id}/email-polaroid.gif`;
     $('dl-gif').href = gifPath;
     $('dl-gif').download = `thiep-sinh-nhat-${current.id}.gif`;
@@ -409,7 +420,7 @@ main{padding:24px 16px 48px}
     if (!current) return;
     const htmlStr = buildEmailInnerHtml(current, true);
     const {teaser} = resolveMemberText(current);
-    const plainStr = `Thân chào ${current.name},\n\n${teaser}\n\nMở thiệp & thổi nến: ${cleanSiteUrl() ? cleanSiteUrl() + '/index.html?id=' + current.id : 'index.html?id=' + current.id}`;
+    const plainStr = `Thân chào ${current.name},\n\n${teaser}\n\nMở thiệp & thổi nến: ${cleanSiteUrl() ? cleanSiteUrl() + '/' : ''}${cardPath(current)}`;
 
     if (navigator.clipboard && window.ClipboardItem) {
       try {
@@ -472,6 +483,7 @@ main{padding:24px 16px 48px}
     current = (data.members || []).find(m => m.id === e.target.value) || null;
     render();
   };
+  $('style-select').onchange = render;
   $('site-url').oninput = () => updateNotice();
   $('copy-gmail').onclick = copyRichHtmlForGmail;
   $('copy-html').onclick = copyRawHtml;
