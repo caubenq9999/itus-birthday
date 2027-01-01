@@ -42,6 +42,36 @@
         ["IMG_9877.jpg"],
         ["IMG_9878.jpg", "IMG_9879.jpg", "IMG_9880.jpg", "IMG_9881.jpg", "IMG_9882.jpg", "IMG_9883.jpg", "IMG_9884.jpg", "IMG_9885.jpg", "IMG_9886.jpg", "IMG_9887.jpg", "IMG_9888.jpg"]
       ]
+    },
+    {
+      "id": "sampidieu",
+      "token": "yR4DRBLGoaNeHG3B",
+      "name": "Sẩm Pí Diệu",
+      "shortName": "Sẩm Pí Diệu",
+      "polaroidCaption": "Sẩm Pí Diệu",
+      "style": "simple",
+      "candles": 7,
+      "accent": "#0874a8"
+    },
+    {
+      "id": "nguyenvanlebao",
+      "token": "QnQ1VmS8tLiZ-7Bo",
+      "name": "Nguyễn Văn Lê Bảo",
+      "shortName": "Nguyễn Văn Lê Bảo",
+      "polaroidCaption": "Nguyễn Văn Lê Bảo",
+      "style": "simple",
+      "candles": 7,
+      "accent": "#0874a8"
+    },
+    {
+      "id": "nguyengiakhanh",
+      "token": "OHJaA94_ada2-Sbl",
+      "name": "Nguyễn Gia Khánh",
+      "shortName": "Nguyễn Gia Khánh",
+      "polaroidCaption": "Nguyễn Gia Khánh",
+      "style": "simple",
+      "candles": 7,
+      "accent": "#0874a8"
     }
   ]
 }

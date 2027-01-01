@@ -7,7 +7,7 @@ import {isAdmin, sameSecret} from '../lib/auth.js';
 import {wallPhotos} from '../lib/drive.js';
 import {buildEmail, cardPath, checkTokens, fillTemplate, siteBase} from '../lib/email.js';
 import {parseBirthday} from '../lib/names.js';
-import {getPerson, getPersonByToken, importPeople, listPeople, publicPerson, removePerson, savePerson} from '../lib/people.js';
+import {config, getPerson, getPersonByToken, importPeople, listPeople, publicPerson, removePerson, savePerson} from '../lib/people.js';
 import {birthdayDate, checkContent, checkSend, parsePhoto, planMonth, sendDue, sendOne, todayVN} from '../lib/sends.js';
 import {fileStore, hasRedis} from '../lib/store.js';
 
@@ -92,7 +92,8 @@ test('thêm, sửa, nhập, xóa người; vẽ lỗi thì không lưu; không l
   const draw = async job => { jobs.push(job); return {avatar: 'QQ==', gif: 'Qg==', isPhoto: false}; };
   const fail = async () => { throw new Error('thử lỗi, không sao'); };
   const person = {id: '', name: 'Minh Ánh', email: 'anh@x.vn', birthday: '25/12/2004', style: 'fancy', photo: png};
-  const added = async () => (await listPeople(store)).filter(p => p.id !== 'xuanhuy');
+  const seedIds = new Set(config.members.map(m => m.id));
+  const added = async () => (await listPeople(store)).filter(p => !seedIds.has(p.id));
 
   assert.equal((await savePerson(person, {store, draw})).id, 'minhanh');
   assert.ok((await savePerson(person, {store, draw})).error); // trùng email
@@ -233,6 +234,32 @@ test('siteBase ưu tiên SITE_URL, rồi VERCEL_PROJECT_PRODUCTION_URL, cuối c
 
     process.env.SITE_URL = 'https://custom.vn/';
     assert.equal(siteBase({siteUrl: 'https://a.vn/'}), 'https://custom.vn');
+  } finally {
+    clear();
+    for (const [k, v] of Object.entries(saved)) {
+      if (v !== undefined) process.env[k] = v;
+    }
+  }
+});
+
+test('3 thành viên CDCH có token riêng, không lưu email/ngày sinh, và đọc được trên Vercel khi chưa nối Redis', async () => {
+  const ids = ['sampidieu', 'nguyenvanlebao', 'nguyengiakhanh'];
+  const keys = ['VERCEL', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'];
+  const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]));
+  const clear = () => keys.forEach(k => delete process.env[k]);
+  try {
+    clear();
+    process.env.VERCEL = '1';
+    for (const id of ids) {
+      const m = config.members.find(x => x.id === id);
+      assert.ok(m, `thiếu ${id}`);
+      assert.match(m.token, /^[A-Za-z0-9_-]{16}$/);
+      assert.equal(m.style, 'simple');
+      assert.equal(m.email, undefined);
+      assert.equal(m.birthday, undefined);
+      assert.equal((await getPersonByToken(m.token)).id, id);
+      assert.equal(await getPersonByToken(id), null);
+    }
   } finally {
     clear();
     for (const [k, v] of Object.entries(saved)) {

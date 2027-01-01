@@ -127,6 +127,39 @@ window.ITUS_BIRTHDAY_DATA = {
       "avatarPath": "assets/xuanhuy/avatar-pixel.png",
       "gifPath": "assets/xuanhuy/email-polaroid.gif",
       "isPhoto": false
+    },
+    {
+      "id": "sampidieu",
+      "token": "yR4DRBLGoaNeHG3B",
+      "name": "Sẩm Pí Diệu",
+      "shortName": "Sẩm Pí Diệu",
+      "polaroidCaption": "Sẩm Pí Diệu",
+      "style": "simple",
+      "candles": 7,
+      "accent": "#0874a8",
+      "gifPath": "assets/email-cdch.gif"
+    },
+    {
+      "id": "nguyenvanlebao",
+      "token": "QnQ1VmS8tLiZ-7Bo",
+      "name": "Nguyễn Văn Lê Bảo",
+      "shortName": "Nguyễn Văn Lê Bảo",
+      "polaroidCaption": "Nguyễn Văn Lê Bảo",
+      "style": "simple",
+      "candles": 7,
+      "accent": "#0874a8",
+      "gifPath": "assets/email-cdch.gif"
+    },
+    {
+      "id": "nguyengiakhanh",
+      "token": "OHJaA94_ada2-Sbl",
+      "name": "Nguyễn Gia Khánh",
+      "shortName": "Nguyễn Gia Khánh",
+      "polaroidCaption": "Nguyễn Gia Khánh",
+      "style": "simple",
+      "candles": 7,
+      "accent": "#0874a8",
+      "gifPath": "assets/email-cdch.gif"
     }
   ]
 };
