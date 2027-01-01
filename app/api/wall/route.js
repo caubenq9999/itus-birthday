@@ -1,11 +1,11 @@
 import {wallPhotos} from '../../../lib/drive.js';
-import {getPerson} from '../../../lib/people.js';
+import {getPersonByToken} from '../../../lib/people.js';
 
-// ?id=<người> trả danh sách ảnh; thêm &file=<ảnh> trả chính ảnh đó.
+// ?c=<token> trả danh sách ảnh; thêm &file=<ảnh> trả chính ảnh đó.
 // Ảnh đi vòng qua đây vì link thumbnail của Drive chỉ sống vài giờ.
 export async function GET(request) {
   const params = new URL(request.url).searchParams;
-  const member = await getPerson(params.get('id') ?? '');
+  const member = await getPersonByToken(params.get('c') ?? '');
   if (!member) return new Response('Not found', {status: 404});
   let photos;
   try {
@@ -16,7 +16,7 @@ export async function GET(request) {
   }
   const file = params.get('file');
   if (!file) {
-    return Response.json({photos: photos.map(p => `/api/wall?file=${encodeURIComponent(p.id)}&id=${encodeURIComponent(member.id)}`)});
+    return Response.json({photos: photos.map(p => `/api/wall?file=${encodeURIComponent(p.id)}&c=${encodeURIComponent(member.token)}`)});
   }
   const photo = photos.find(p => p.id === file);
   if (!photo) return new Response('Not found', {status: 404});

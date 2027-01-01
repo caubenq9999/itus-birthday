@@ -1,7 +1,8 @@
-import {getPerson, publicPerson} from '../../../lib/people.js';
+import {getPersonByToken, publicPerson} from '../../../lib/people.js';
 
-// Tấm thiệp lấy tên, ảnh của người nhận ở đây
+// Tấm thiệp lấy tên, ảnh của người nhận ở đây qua token khó đoán (?c=<token>)
 export async function GET(request) {
-  const person = await getPerson(new URL(request.url).searchParams.get('id') ?? '');
+  const token = new URL(request.url).searchParams.get('c') ?? '';
+  const person = await getPersonByToken(token);
   return person ? Response.json(publicPerson(person), {headers: {'Cache-Control': 'no-store'}}) : new Response('Not found', {status: 404});
 }

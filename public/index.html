@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Thiệp sinh nhật &amp; Thổi nến — ITUS</title>
-<link rel="icon" type="image/png" href="assets/itus-logo.png">
+<link rel="icon" type="image/png" href="/assets/itus-logo.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Pacifico&family=Patrick+Hand&display=swap&subset=vietnamese">
 <style>
@@ -420,10 +420,30 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
 @media(prefers-reduced-motion:reduce){#mem-stage{overflow-y:auto;padding-top:72px;padding-bottom:32px}#mem-grid{height:auto}.mem-col{height:auto;overflow:visible}.mem-half:last-child{display:none}}
 
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+main.state-only{justify-content:center;background:radial-gradient(circle at 50% 25%,#123b5d 0%,#071b2e 68%,#04111f 100%)}
+main.state-only>:not(#card-state){display:none!important}
+#card-state{width:min(100%,460px);background:#fffbf2;color:#0a3d62;border:2px dashed #9fcce6;border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);text-align:center}
+#card-state[hidden]{display:none}
+#card-state .state-bar{display:flex;height:8px}
+#card-state .state-bar i:nth-child(1){flex:42;background:#0874a8}
+#card-state .state-bar i:nth-child(2){flex:16;background:#ffc94a}
+#card-state .state-bar i:nth-child(3){flex:42;background:#d82020}
+#card-state .state-body{padding:30px 26px 34px}
+#card-state .state-logo{width:116px;height:auto;display:block;margin:0 auto 12px}
+#card-state h2{margin:0 0 10px;font-size:22px;line-height:1.3;color:#0a3d62}
+#card-state p{margin:0;font-size:15px;line-height:1.6;color:#1f4b6e}
 </style>
 </head>
 <body>
 <main>
+  <div id="card-state" hidden role="status">
+    <div class="state-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="state-body">
+      <img id="state-logo" class="state-logo" src="/assets/itus-logo.png" alt="ITUS">
+      <h2 id="state-title"></h2>
+      <p id="state-msg"></p>
+    </div>
+  </div>
   <button id="sw" type="button" role="switch" aria-checked="false" aria-label="Đèn phòng"><i></i><span id="swt">Đèn: tắt</span></button>
   <div class="top-pill">
     <img id="top-logo" alt="ITUS" hidden>
@@ -603,18 +623,47 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<script src="members-data.js"></script>
+<script src="/members-data.js"></script>
 <script>
 (() => {
   const DEFAULT_WISH = 'Một năm vừa qua của bạn thế nào?\n\nChúc bạn tuổi mới thật nhiều sức khỏe, luôn tràn đầy nhiệt huyết và đạt được mọi dự định đang ấp ủ. Sinh nhật thật vui và đáng nhớ nhé!';
   const $ = id => document.getElementById(id);
+  const mainEl = document.querySelector('main');
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const isHttp = /^https?:/.test(location.protocol);
+  const rootUrl = p => {
+    if (!p || /^(https?:|data:|blob:|\/)/i.test(p) || !isHttp) return p;
+    return '/' + String(p).replace(/^\.?\//, '');
+  };
   const params = new URLSearchParams(location.search);
-  const simple = params.get('style') === 'simple';
-  if (simple) {
-    document.documentElement.classList.add('simple');
-    $('cake').setAttribute('aria-label', 'Bánh sinh nhật có nến đang cháy');
-    $('cake').setAttribute('viewBox', '110 262 460 318'); // cắt sát cái bánh để phóng to
+  const pathMatch = location.pathname.match(/^\/c\/([^/?#]+)/);
+  const safeDecode = s => { try { return decodeURIComponent(s); } catch { return ''; } };
+  const reqToken = (params.get('c') || (pathMatch ? safeDecode(pathMatch[1]) : '')).trim();
+  const isEdit = params.get('edit') === '1';
+  let simple = params.get('s') === '1' || params.get('style') === 'simple';
+  function applyStyle(flag) {
+    simple = !!flag;
+    document.documentElement.classList.toggle('simple', simple);
+    if (simple) {
+      $('cake').setAttribute('aria-label', 'Bánh sinh nhật có nến đang cháy');
+      $('cake').setAttribute('viewBox', '110 262 460 318'); // cắt sát cái bánh để phóng to
+    } else {
+      $('cake').setAttribute('aria-label', 'Bánh sinh nhật có nến đang cháy đặt trên mặt bàn ngay trước mặt, phía sau là bức tường dán ảnh');
+      $('cake').setAttribute('viewBox', '0 8 680 574');
+    }
+  }
+  applyStyle(simple);
+  function showCardState(title, msg) {
+    $('state-logo').src = rootUrl('assets/itus-logo.png');
+    $('state-title').textContent = title;
+    $('state-msg').textContent = msg;
+    $('card-state').hidden = false;
+    mainEl.classList.add('state-only');
+    document.title = (title ? title + ' — ' : '') + 'ITUS';
+  }
+  function hideCardState() {
+    $('card-state').hidden = true;
+    mainEl.classList.remove('state-only');
   }
 
   const DEFAULT_MUSIC = {title: 'Happy Birthday (piano)', file: 'assets/bgm.mp3'};
@@ -669,7 +718,7 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
   let allWallPhotos = [];
   let memBuiltKey = '', memPaused = false, memOpening = false, memTimer = 0, memBuildTimer = 0, burstTimer = 0, lastMemFocus = null;
   let driveWall = []; // ảnh từ Google Drive, xem app/api/wall
-  const wallSrc = file => file.startsWith('/api/') ? file : `assets/${encodeURIComponent(cfg.id)}/wall/${encodeURIComponent(file)}`;
+  const wallSrc = file => file.startsWith('/api/') ? file : rootUrl(`assets/${encodeURIComponent(cfg.id)}/wall/${encodeURIComponent(file)}`);
   // Mỗi dòng của "wall" là một cảnh; mỗi cảnh chỉ góp một ảnh để tường không có hai tấm gần giống nhau.
   function renderWall(scenes) {
     const key = cfg.id + JSON.stringify(scenes);
@@ -708,12 +757,10 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
   function pickMember(data) {
     const members = Array.isArray(data.members) ? data.members : [];
     if (!members.length) return null;
-    const reqId = (params.get('id') || '').trim().toLowerCase();
-    if (reqId) {
-      const found = members.find(m => String(m.id || '').toLowerCase() === reqId);
-      return found || null; // người mới thêm chưa có trong file này, đợi /api/member
+    if (reqToken) {
+      return members.find(m => m.token && m.token === reqToken) || null;
     }
-    return members[0];
+    return isEdit ? members[0] : null;
   }
 
   function applyConfig(data, mergeFromUrl = true) {
@@ -722,14 +769,15 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
     const pre = window.ITUS_BIRTHDAY_DATA || {};
     $('postmark-label').textContent = 'Đoàn khoa – Liên chi Hội khoa CNTT';
 
-    cfg.logoPath = siteConfig.logoPath || pre.logoPath || '';
+    cfg.logoPath = rootUrl(siteConfig.logoPath || pre.logoPath || 'assets/itus-logo.png');
     cfg.logoDataUri = siteConfig.logoDataUri || pre.logoDataUri || '';
     cfg.music = Object.assign({}, DEFAULT_MUSIC, pre.music || {}, siteConfig.music || {}, m?.music || {});
     // Prefer URL-safe assets/bgm.mp3 from members-data.js over raw Unicode filename from live members.json
     if (pre.music?.file === 'assets/bgm.mp3' && cfg.music.file && cfg.music.file !== 'assets/bgm.mp3' && !(m?.music?.file)) {
       cfg.music.file = pre.music.file;
     }
-    if (cfg.music.file) {
+    cfg.music.file = rootUrl(cfg.music.file);
+    if (cfg.music.file && !mainEl.classList.contains('state-only')) {
       playMusic();
     }
 
@@ -746,7 +794,7 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
       cfg.accent = m.accent || '#0e6eb8';
       const preM = (pre.members || []).find(x => x.id === m.id);
       renderWall(simple ? [] : [...(m.wall || preM?.wall || []), ...driveWall]);
-      cfg.avatarPath = simple ? '' : m.avatarPath || preM?.avatarPath || '';
+      cfg.avatarPath = simple ? '' : rootUrl(m.avatarPath || preM?.avatarPath || '');
       cfg.avatarDataUri = simple ? '' : m.avatarDataUri || preM?.avatarDataUri || '';
       cfg.isPhoto = Boolean(m.isPhoto ?? preM?.isPhoto);
       document.documentElement.classList.toggle('photo', cfg.isPhoto);
@@ -1182,6 +1230,7 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
 
   // Nhạc phát suốt từ lúc mở thiệp; tạm dừng khi đang nghe micro để loa không bị tính là hơi thổi
   function playMusic() {
+    if (mainEl.classList.contains('state-only')) return;
     const el = prepareLocalAudio();
     if (!el || !cfg.snd || !el.paused || stream) return;
     el.play().catch(() => {}); // trình duyệt chặn tự phát: lần chạm đầu tiên sẽ gọi lại
@@ -1649,20 +1698,58 @@ main:has(#editor:not([hidden])) #cake{flex:none;height:min(var(--scene),max(220p
   $('snd').onchange = e => { cfg.snd = e.target.checked; if (cfg.snd) playMusic(); else bgmEl?.pause(); };
   for (const ev of ['pointerdown', 'pointerup', 'keydown']) addEventListener(ev, playMusic);
 
-  applyConfig(siteConfig, true);
-  if (/^https?:/.test(location.protocol)) {
-    fetch('/api/member?id=' + encodeURIComponent((params.get('id') || cfg.id).trim().toLowerCase()), {cache: 'no-store'})
-      .then(r => r.ok ? r.json() : null)
-      .then(json => { if (json?.id) applyConfig({...siteConfig, members: [json]}, true); })
-      .catch(() => {})
-      .then(() => simple ? null : fetch('/api/wall?id=' + encodeURIComponent(cfg.id)))
+  if (!isHttp) {
+    if (pickMember(siteConfig)) {
+      applyConfig(siteConfig, true);
+    } else if (reqToken) {
+      showCardState('Link thiệp không hợp lệ', 'Đường dẫn này không tồn tại hoặc đã bị gỡ bỏ. Bạn vui lòng kiểm tra lại email chúc mừng sinh nhật nhé.');
+    } else {
+      showCardState('Chưa có link thiệp', 'Hãy mở đường dẫn cá nhân trong email chúc mừng sinh nhật mà chúng mình đã gửi cho bạn nhé.');
+    }
+  } else if (!reqToken && !isEdit) {
+    showCardState('Chưa có link thiệp', 'Hãy mở đường dẫn cá nhân trong email chúc mừng sinh nhật mà chúng mình đã gửi cho bạn nhé.');
+  } else if (!reqToken && isEdit) {
+    applyConfig(siteConfig, true);
+  } else {
+    // Ẩn sân khấu trong lúc xác minh token để không bao giờ lộ/chớp thiệp của người khác
+    showCardState('Đang mở thiệp…', 'Vui lòng chờ một chút nhé.');
+    fetch('/api/member?c=' + encodeURIComponent(reqToken), {cache: 'no-store'})
+      .then(r => {
+        if (r.status === 404) return {notFound: true};
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(json => {
+        if (json?.notFound) {
+          showCardState('Link thiệp không hợp lệ', 'Đường dẫn này không tồn tại hoặc đã bị gỡ bỏ. Bạn vui lòng kiểm tra lại email chúc mừng sinh nhật nhé.');
+          return null;
+        }
+        const member = json?.id ? json : pickMember(siteConfig);
+        if (!member) {
+          showCardState('Link thiệp không hợp lệ', 'Đường dẫn này không tồn tại hoặc đã bị gỡ bỏ. Bạn vui lòng kiểm tra lại email chúc mừng sinh nhật nhé.');
+          return null;
+        }
+        hideCardState();
+        applyStyle(simple || member.style === 'simple');
+        applyConfig({...siteConfig, members: [member]}, true);
+        return simple ? null : fetch('/api/wall?c=' + encodeURIComponent(reqToken));
+      })
       .then(r => r?.ok ? r.json() : null)
       .then(json => {
-        if (!json?.photos.length) return;
+        if (!json?.photos?.length) return;
         driveWall = json.photos.map(p => [p]);
         renderWall([...(pickMember(siteConfig)?.wall || []), ...driveWall]);
       })
-      .catch(() => {});
+      .catch(() => {
+        const local = pickMember(siteConfig);
+        if (local) {
+          hideCardState();
+          applyStyle(simple || local.style === 'simple');
+          applyConfig({...siteConfig, members: [local]}, true);
+        } else {
+          showCardState('Chưa mở được thiệp', 'Đã có lỗi kết nối. Bạn vui lòng tải lại trang nhé.');
+        }
+      });
   }
   requestAnimationFrame(tick);
 })();

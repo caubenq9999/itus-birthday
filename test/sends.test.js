@@ -5,9 +5,9 @@ import path from 'node:path';
 import {test} from 'node:test';
 import {isAdmin, sameSecret} from '../lib/auth.js';
 import {wallPhotos} from '../lib/drive.js';
-import {buildEmail, checkTokens, fillTemplate} from '../lib/email.js';
+import {buildEmail, cardPath, checkTokens, fillTemplate} from '../lib/email.js';
 import {parseBirthday} from '../lib/names.js';
-import {getPerson, importPeople, listPeople, publicPerson, removePerson, savePerson} from '../lib/people.js';
+import {getPerson, getPersonByToken, importPeople, listPeople, publicPerson, removePerson, savePerson} from '../lib/people.js';
 import {birthdayDate, checkContent, checkSend, parsePhoto, planMonth, sendDue, sendOne, todayVN} from '../lib/sends.js';
 import {fileStore, hasRedis} from '../lib/store.js';
 
@@ -64,14 +64,16 @@ test('ký hiệu trong mẫu thư', () => {
   const content = fillTemplate({...template, body: template.body + ' {{ảnh}}'}, {name: 'An <b>', birthday: '25/12'});
   assert.deepEqual([content.subject, content.greeting], ['Mừng An <b>', 'Chào An <b>,']);
   const config = {siteUrl: 'https://x.vn/'};
-  const fancy = buildEmail(config, {id: 'a', name: 'An <b>', photo: 'a.png', v: 7}, 'fancy', {content}).html;
+  const fancy = buildEmail(config, {id: 'a', token: 'tok1234567890abc', name: 'An <b>', photo: 'a.png', v: 7}, 'fancy', {content}).html;
   assert.equal(fancy.split('email-polaroid.gif?v=7').length, 2);
+  assert.match(fancy, /href="https:\/\/x\.vn\/c\/tok1234567890abc"/);
   assert.ok(fancy.indexOf('Sinh nhật 25/12<br>vui vẻ') < fancy.indexOf('email-polaroid'));
   assert.doesNotMatch(fancy, /An <b>|\{\{/);
-  const simple = buildEmail(config, {id: 'a', name: 'An'}, 'simple', {content: fillTemplate(template, {name: 'An', birthday: ''})}).html;
-  assert.match(simple, /href="https:\/\/x\.vn\/index\.html\?id=a&amp;style=simple"/);
+  const simple = buildEmail(config, {id: 'a', token: 'tok1234567890abc', name: 'An'}, 'simple', {content: fillTemplate(template, {name: 'An', birthday: ''})}).html;
+  assert.match(simple, /href="https:\/\/x\.vn\/c\/tok1234567890abc\?s=1"/);
   assert.match(simple, /email-cdch\.gif/);
   assert.doesNotMatch(simple, /polaroid/);
+  assert.equal(cardPath({id: '', token: ''}, 'simple'), '/');
   assert.match(buildEmail(config, {id: '', name: 'X'}, 'fancy', {content}).html, /email-dklch-mau\.gif/);
   assert.equal(checkTokens(template), '');
   assert.equal(checkContent(template), '');
@@ -98,14 +100,23 @@ test('thêm, sửa, nhập, xóa người; vẽ lỗi thì không lưu; không l
   assert.deepEqual(twins.map(t => t.id).sort(), ['minhanh2', 'minhanh3']);
   const saved = await getPerson('minhanh', store);
   assert.deepEqual([saved.birthday, saved.photo], ['12-25', 'store']);
+  assert.match(saved.token, /^[A-Za-z0-9_-]{16}$/);
+  assert.notEqual(saved.token, 'minhanh');
+  assert.equal((await getPersonByToken(saved.token, store)).id, 'minhanh');
+  assert.equal(await getPersonByToken('minhanh', store), null);
+  assert.equal(await getPersonByToken('xuanhuy', store), null);
+  assert.equal(await getPersonByToken('', store), null);
+  assert.equal((await getPersonByToken('xh7p9k2m4v8q1n5r', store)).id, 'xuanhuy');
   assert.doesNotMatch(JSON.stringify(publicPerson(saved)), /anh@x\.vn|12-25/);
-  assert.match(publicPerson(saved).avatarPath, /^\/api\/image\?id=minhanh&kind=avatar&v=\d+$/);
+  assert.equal(publicPerson(saved).style, 'fancy');
+  assert.match(publicPerson(saved).avatarPath, new RegExp(`^/api/image\\?c=${saved.token}&kind=avatar&v=\\d+$`));
 
   jobs.length = 0;
   await savePerson({...person, id: 'minhanh', name: 'Đào', photo: ''}, {store, draw});
   assert.deepEqual(jobs, [{name: 'Đào', photo: undefined, avatar: 'QQ=='}]); // đổi tên thì vẽ lại từ người đã có
   await savePerson({...person, id: 'minhanh', name: 'Đào', birthday: '1/1', photo: ''}, {store, draw});
   assert.equal(jobs.length, 1);
+  assert.equal((await getPerson('minhanh', store)).token, saved.token); // sửa thông tin vẫn giữ nguyên token
 
   const before = await listPeople(store);
   assert.ok((await savePerson({...person, name: 'Lỗi', email: 'loi@x.vn'}, {store, draw: fail})).error);
@@ -118,10 +129,13 @@ test('thêm, sửa, nhập, xóa người; vẽ lỗi thì không lưu; không l
   assert.deepEqual((await added()).map(p => [p.id, p.name, p.style]).sort(), [
     ['binh', 'Bình', 'fancy'], ['minhanh', 'Đào Mới', 'simple'], ['minhanh2', 'Minh Ánh', 'fancy'], ['minhanh3', 'Minh Ánh', 'fancy']]);
 
+  const binhToken = (await getPerson('binh', store)).token;
   await removePerson('binh', store);
   await removePerson('xuanhuy', store);
   assert.equal(await getPerson('binh', store), null);
   assert.equal(await getPerson('xuanhuy', store), null);
+  assert.equal(await getPersonByToken(binhToken, store), null);
+  assert.equal(await getPersonByToken('xh7p9k2m4v8q1n5r', store), null);
   assert.equal((await savePerson({...person, name: 'Bình', email: 'b2@x.vn', photo: ''}, {store, draw})).id, 'binh2'); // không dùng lại id cũ
   assert.ok((await savePerson({...person, id: 'binh'}, {store, draw})).error);
 });
@@ -192,4 +206,16 @@ test('nhận diện biến môi trường Redis (KV, UPSTASH, tiền tố tùy c
       if (v !== undefined) process.env[k] = v;
     }
   }
+});
+
+test('bản ghi cũ chưa có token vẫn tạo được token ổn định và từ chối slug', async () => {
+  const store = tmpStore();
+  await store.set('people', {legacy: {id: 'legacy', name: 'Người Cũ', style: 'simple'}});
+  const first = await getPerson('legacy', store);
+  const second = await getPerson('legacy', store);
+  assert.match(first.token, /^[A-Za-z0-9_-]{16}$/);
+  assert.equal(first.token, second.token);
+  assert.notEqual(first.token, 'legacy');
+  assert.equal((await getPersonByToken(first.token, store)).id, 'legacy');
+  assert.equal(await getPersonByToken('legacy', store), null);
 });

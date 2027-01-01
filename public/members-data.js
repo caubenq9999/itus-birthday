@@ -15,6 +15,7 @@ window.ITUS_BIRTHDAY_DATA = {
   "members": [
     {
       "id": "xuanhuy",
+      "token": "xh7p9k2m4v8q1n5r",
       "name": "Xuân Huy",
       "shortName": "Xuân Huy",
       "polaroidCaption": "Xuân Huy",

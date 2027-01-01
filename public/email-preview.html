@@ -243,6 +243,9 @@ main{padding:24px 16px 48px}
 
   function cardPath(member) {
     const style = $('style-select').value;
+    if (member.token) {
+      return `c/${encodeURIComponent(member.token)}${style === 'simple' ? '?s=1' : ''}`;
+    }
     return `index.html?id=${encodeURIComponent(member.id)}${style ? `&style=${style}` : ''}`;
   }
 
@@ -392,7 +395,10 @@ main{padding:24px 16px 48px}
     }
 
     $('email-render').innerHTML = buildEmailInnerHtml(current, false);
-    $('open-card').href = cardPath(current);
+    const style = $('style-select').value;
+    $('open-card').href = (!/^https?:/.test(location.protocol) && current.token)
+      ? `index.html?c=${encodeURIComponent(current.token)}${style === 'simple' ? '&s=1' : ''}`
+      : cardPath(current);
     const gifPath = current.gifPath || `assets/${current.id}/email-polaroid.gif`;
     $('dl-gif').href = gifPath;
     $('dl-gif').download = `thiep-sinh-nhat-${current.id}.gif`;

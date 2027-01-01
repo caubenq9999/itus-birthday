@@ -117,6 +117,7 @@ export function Board({people, templates, sends, today, wall}) {
   const [drafts, setDrafts] = useState({});
   const [rows, setRows] = useState('');
   const [view, setView] = useState('');
+  const [copied, setCopied] = useState(false);
   const dialog = useRef(null);
   const router = useRouter();
   // Người khác có thể vừa sửa hoặc gửi: quay lại tab này thì tải danh sách mới
@@ -252,7 +253,19 @@ export function Board({people, templates, sends, today, wall}) {
         <EmailPreview html={mail.html} />
         {person && (
           <>
-            <div className="row"><button type="button" onClick={() => show(style)}>Xem web {STYLES[style]}</button></div>
+            <div className="row">
+              <button type="button" onClick={() => show(style)}>Xem web {STYLES[style]}</button>
+              <button type="button" onClick={async () => {
+                const url = location.origin + cardPath(person, style);
+                try {
+                  await navigator.clipboard.writeText(url);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                } catch {
+                  prompt('Copy link thiệp:', url);
+                }
+              }}>{copied ? 'Đã copy link!' : 'Copy link thiệp'}</button>
+            </div>
             <form className="row" key={person.id + nextDate}>
               <label>Ngày gửi <input name="date" type="date" defaultValue={nextDate > today ? nextDate : ''} /></label>
               <button type="button" className="primary" disabled={sender.pending || dirty || Boolean(lack)} onClick={e => send(e, 'later')}>Hẹn gửi</button>
@@ -270,7 +283,7 @@ export function Board({people, templates, sends, today, wall}) {
           <b>Web {STYLES[style]}</b>
           <button type="button" onClick={() => dialog.current.close()}>Đóng</button>
         </div>
-        {view && <iframe title="Trang thiệp" src={cardPath(selected, view)} allow="microphone; autoplay" />}
+        {view && <iframe title="Trang thiệp" src={cardPath(person, view)} allow="microphone; autoplay" />}
       </dialog>
     </div>
   );
