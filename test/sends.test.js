@@ -9,7 +9,7 @@ import {buildEmail, checkTokens, fillTemplate} from '../lib/email.js';
 import {parseBirthday} from '../lib/names.js';
 import {getPerson, importPeople, listPeople, publicPerson, removePerson, savePerson} from '../lib/people.js';
 import {birthdayDate, checkContent, checkSend, parsePhoto, planMonth, sendDue, sendOne, todayVN} from '../lib/sends.js';
-import {fileStore} from '../lib/store.js';
+import {fileStore, hasRedis} from '../lib/store.js';
 
 const tmpStore = () => fileStore(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'itus-')), 'db.json'));
 const rec = (id, date, status = 'scheduled') => ({id, date, status, email: `${id}@x.vn`, error: ''});
@@ -159,4 +159,37 @@ test('không có mật khẩu thì luôn khóa', () => {
   assert.equal(isAdmin(null), false);
   process.env.NODE_ENV = 'development';
   assert.equal(isAdmin(null), true);
+});
+
+test('nhận diện biến môi trường Redis (KV, UPSTASH, tiền tố tùy chỉnh)', () => {
+  const keys = [
+    'KV_REST_API_URL', 'KV_REST_API_TOKEN',
+    'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN',
+    'MY_KV_REST_API_URL', 'MY_KV_REST_API_TOKEN',
+  ];
+  const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]));
+  const clear = () => keys.forEach(k => delete process.env[k]);
+  try {
+    clear();
+    assert.equal(hasRedis(), false);
+
+    process.env.KV_REST_API_URL = 'https://kv.example';
+    process.env.KV_REST_API_TOKEN = 'tok';
+    assert.equal(hasRedis(), true);
+
+    clear();
+    process.env.UPSTASH_REDIS_REST_URL = 'https://upstash.example';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'tok';
+    assert.equal(hasRedis(), true);
+
+    clear();
+    process.env.MY_KV_REST_API_URL = 'https://custom.example';
+    process.env.MY_KV_REST_API_TOKEN = 'tok';
+    assert.equal(hasRedis(), true);
+  } finally {
+    clear();
+    for (const [k, v] of Object.entries(saved)) {
+      if (v !== undefined) process.env[k] = v;
+    }
+  }
 });

@@ -14,6 +14,22 @@ const showDate = s => s.split('-').reverse().join('/');
 
 export default async function Admin() {
   await connection();
+  if (process.env.VERCEL && !hasRedis()) {
+    return (
+      <main>
+        <header>
+          <img src="/assets/itus-logo.png" alt="ITUS" height="38" />
+          <h1>Gửi thiệp sinh nhật</h1>
+        </header>
+        <p className="notice">
+          Chưa nối <b>Upstash Redis</b> vào project Vercel (thiếu biến môi trường{' '}
+          <code>UPSTASH_REDIS_REST_URL</code>/<code>UPSTASH_REDIS_REST_TOKEN</code> hoặc{' '}
+          <code>KV_REST_API_URL</code>/<code>KV_REST_API_TOKEN</code>). Vào{' '}
+          <b>Vercel → Storage → Upstash Redis</b> để kết nối rồi Redeploy lại nhé.
+        </p>
+      </main>
+    );
+  }
   const people = await listPeople();
   const sends = (await getStore().list()).sort((a, b) => b.date.localeCompare(a.date));
   const today = todayVN();
