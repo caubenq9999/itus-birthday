@@ -5,7 +5,7 @@ import path from 'node:path';
 import {test} from 'node:test';
 import {isAdmin, sameSecret} from '../lib/auth.js';
 import {wallPhotos} from '../lib/drive.js';
-import {buildEmail, cardPath, checkTokens, fillTemplate} from '../lib/email.js';
+import {buildEmail, cardPath, checkTokens, fillTemplate, siteBase} from '../lib/email.js';
 import {parseBirthday} from '../lib/names.js';
 import {getPerson, getPersonByToken, importPeople, listPeople, publicPerson, removePerson, savePerson} from '../lib/people.js';
 import {birthdayDate, checkContent, checkSend, parsePhoto, planMonth, sendDue, sendOne, todayVN} from '../lib/sends.js';
@@ -218,4 +218,25 @@ test('bản ghi cũ chưa có token vẫn tạo được token ổn định và 
   assert.notEqual(first.token, 'legacy');
   assert.equal((await getPersonByToken(first.token, store)).id, 'legacy');
   assert.equal(await getPersonByToken('legacy', store), null);
+});
+
+test('siteBase ưu tiên SITE_URL, rồi VERCEL_PROJECT_PRODUCTION_URL, cuối cùng config.siteUrl', () => {
+  const keys = ['SITE_URL', 'VERCEL_PROJECT_PRODUCTION_URL'];
+  const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]));
+  const clear = () => keys.forEach(k => delete process.env[k]);
+  try {
+    clear();
+    assert.equal(siteBase({siteUrl: 'https://a.vn/'}), 'https://a.vn');
+
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = 'itus-birthday.vercel.app';
+    assert.equal(siteBase({siteUrl: 'https://a.vn/'}), 'https://itus-birthday.vercel.app');
+
+    process.env.SITE_URL = 'https://custom.vn/';
+    assert.equal(siteBase({siteUrl: 'https://a.vn/'}), 'https://custom.vn');
+  } finally {
+    clear();
+    for (const [k, v] of Object.entries(saved)) {
+      if (v !== undefined) process.env[k] = v;
+    }
+  }
 });
